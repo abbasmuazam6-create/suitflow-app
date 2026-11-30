@@ -1,0 +1,79 @@
+# SuitFlow App: working rules
+
+Flutter mobile app for SuitFlow, a multi-tenant app where suit businesses buy or
+manufacture suits, keep them in a warehouse, issue stock to village
+representatives, and settle accounts with them. The Laravel backend lives in the
+`suitflow-api` repository, and the API is the source of truth for field names and
+behaviour. Work only in the two SuitFlow repos.
+
+Read `README.md` and the docs in `suitflow-api/docs` (requirements, architecture,
+roadmap) before changing anything.
+
+## Stack
+
+- Flutter, Dart ^3.13, Material 3 (light and dark themes).
+- Riverpod 3.x for state and dependency injection, go_router for navigation,
+  Dio for HTTP, flutter_secure_storage for the API token.
+- Drift for the offline database comes later (representatives work in villages
+  with poor signal).
+
+## Structure
+
+- Feature-first: `lib/features/<feature>/{presentation,data,domain}`.
+- `lib/app/` holds the app widget, router and theme.
+- `lib/core/` holds config (`Env`), network (`api_client`, `ApiException`),
+  storage (`token_storage`), and shared utils and widgets.
+- Features do not import each other's internals.
+- The API address comes from `--dart-define=API_BASE_URL`; the default is
+  `http://10.0.2.2:8000/api/v1` (Android emulator). Release builds must use https.
+
+## Auth and navigation
+
+- Auth state is `AuthController`, an `AsyncNotifier` of `AuthUser?`.
+- go_router redirects signed-out users to `/login` and signed-in users to `/home`.
+- The login screen takes "Email or phone" (the API field is `login`).
+- Each role (super admin, business admin, warehouse, production, representative,
+  accountant) uses the same app with its own screens. What a user sees is driven
+  by the roles and permissions the API returns, which are data and can change
+  without a release. Never hard-code role names into screen logic beyond reading
+  that data.
+
+## Design system (from day one)
+
+The UI, theme and styling are a first-class part of the build, not an afterthought.
+
+- All colours, type, spacing, radii and elevation come from central tokens in
+  `lib/app/theme/`. No raw hex values, magic numbers or ad hoc `TextStyle`s in
+  screens.
+- Light and dark themes must both look polished; the dark look is the reference
+  from the client's sketches.
+- Semantic colours for the business domain: blue for trading, orange for
+  manufacturing, teal for inventory and accounts. Use them as named roles.
+- Shared widgets live in `lib/core/widgets/` (buttons, inputs, cards, list tiles,
+  empty, error and loading states). Screens compose these instead of restyling.
+- Design for small phones and poor connectivity: clear loading and offline
+  states, large touch targets, minimal typing.
+- Keep RTL possible: use `EdgeInsetsDirectional` and `AlignmentDirectional`, and
+  keep user-facing strings out of widget code so Urdu can be added later.
+
+## Quality
+
+- Run `flutter analyze --no-fatal-infos` and `flutter test` before committing.
+  CI runs the same two commands.
+- Add widget tests for every screen and unit tests for logic.
+- Money is integer minor units or fixed decimals, never doubles.
+
+## Git workflow
+
+- Commit directly to `main` in small commits with conventional messages
+  (`feat:`, `fix:`, `docs:`, `chore:`). Run `git pull --rebase` before each push.
+- After each push, read the GitHub Actions run and fix any red job before
+  starting new work.
+- Never commit `.env` files, keys, passwords or tokens.
+
+## Build order
+
+Follow `suitflow-api/docs/03-roadmap.md`. Screens are built after the API
+endpoint they depend on exists. Before building, raise the open decisions with the
+owner: roles package, commission model, offline sync conflict rules, Urdu/RTL
+from the start or later, and credit sales / returns / stock write-offs.
