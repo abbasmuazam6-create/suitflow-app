@@ -32,8 +32,10 @@ roadmap) before changing anything.
 - Auth state is `AuthController`, an `AsyncNotifier` of `AuthUser?`.
 - go_router redirects signed-out users to `/login` and signed-in users to `/home`.
 - The login screen takes "Email or phone" (the API field is `login`).
-- Each role (super admin, business admin, warehouse, production, representative,
-  accountant) uses the same app with its own screens. What a user sees is driven
+- Each business role (business admin, warehouse, production, representative,
+  accountant) uses the same app with its own screens. The super admin is not in
+  this app: they use the web dashboard at `/admin` in `suitflow-api`, so build no
+  super admin screens here. What a user sees is driven
   by the roles and permissions the API returns, which are data and can change
   without a release. Never hard-code role names into screen logic beyond reading
   that data.
