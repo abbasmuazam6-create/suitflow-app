@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:suitflow_app/core/network/api_exception.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
