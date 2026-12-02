@@ -1,0 +1,26 @@
+/// Spacing, radii and sizes. Screens use these names, never raw numbers.
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 16;
+  static const double lg = 24;
+  static const double xl = 32;
+}
+
+abstract final class AppRadii {
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+}
+
+abstract final class AppSizes {
+  /// Minimum height of buttons and inputs: large enough for a thumb.
+  static const double touchTarget = 52;
+  static const double iconBadge = 44;
+  static const double spinner = 22;
+  static const double stateIcon = 56;
+  static const double emptyAreaHeight = 240;
+
+  /// Content stops growing on tablets and landscape phones.
+  static const double contentMaxWidth = 560;
+}
