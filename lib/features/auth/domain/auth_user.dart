@@ -10,6 +10,7 @@ class AuthUser {
     this.isSuperAdmin = false,
     this.roles = const [],
     this.permissions = const [],
+    this.features = const {},
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,7 @@ class AuthUser {
       isSuperAdmin: json['is_super_admin'] as bool? ?? false,
       roles: _strings(json['roles']),
       permissions: _strings(json['permissions']),
+      features: business is Map ? _flags(business['features']) : const {},
     );
   }
 
@@ -36,9 +38,23 @@ class AuthUser {
   final List<String> roles;
   final List<String> permissions;
 
+  /// Business options the platform admin has switched on or off. An option
+  /// the server did not mention counts as on.
+  final Map<String, bool> features;
+
   bool can(String permission) => permissions.contains(permission);
 
   bool canAny(Iterable<String> any) => any.any(can);
+
+  bool featureEnabled(String? key) => key == null || (features[key] ?? true);
+
+  static Map<String, bool> _flags(Object? value) {
+    if (value is! Map) return const {};
+    return {
+      for (final entry in value.entries)
+        if (entry.value is bool) '${entry.key}': entry.value as bool,
+    };
+  }
 
   static List<String> _strings(Object? value) {
     if (value is! List) return const [];

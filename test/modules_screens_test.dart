@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suitflow_app/app/app.dart';
+import 'package:suitflow_app/core/network/api_exception.dart';
+
+import 'support/fakes.dart';
+
+Future<void> openHome(
+  WidgetTester tester, {
+  required FakeResourceRepository resources,
+  required List<String> permissions,
+  Map<String, bool> features = const {},
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: fakeOverrides(
+        FakeAuthRepository(user: userWith(permissions, features: features)),
+        FakeTokenStorage('saved'),
+        resources,
+      ),
+      child: const SuitFlowApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  final customers = {
+    'customers': [
+      {'id': 1, 'name': 'Bashir', 'phone': '0301', 'balance': 2500},
+    ],
+  };
+
+  testWidgets('a tile opens the list with its records', (tester) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(lists: customers),
+      permissions: const ['customers.view'],
+    );
+
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bashir'), findsOneWidget);
+    expect(find.textContaining('2,500'), findsOneWidget);
+    expect(find.byKey(const Key('module-add')), findsNothing);
+  });
+
+  testWidgets('an empty list says so', (tester) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(),
+      permissions: const ['customers.view'],
+    );
+
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nothing here yet.'), findsOneWidget);
+  });
+
+  testWidgets('adding a record sends the form to the API', (tester) async {
+    final resources = FakeResourceRepository(lists: customers);
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'customers.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field-name')), '  Ali ');
+    await tester.tap(find.byKey(const Key('form-save')));
+    await tester.pumpAndSettle();
+
+    expect(resources.sent, hasLength(1));
+    expect(resources.sent.single.method, 'POST');
+    expect(resources.sent.single.path, 'customers');
+    expect(resources.sent.single.body, {'name': 'Ali'});
+    expect(find.byKey(const Key('module-add')), findsOneWidget);
+  });
+
+  testWidgets('required fields are checked before sending', (tester) async {
+    final resources = FakeResourceRepository();
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'customers.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This is required.'), findsOneWidget);
+    expect(resources.sent, isEmpty);
+  });
+
+  testWidgets('server errors are shown next to the field', (tester) async {
+    final resources = FakeResourceRepository(
+      error: const ApiException(
+        'The given data was invalid.',
+        statusCode: 422,
+        errors: {
+          'name': ['That name is taken.'],
+        },
+      ),
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'customers.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field-name')), 'Ali');
+    await tester.tap(find.byKey(const Key('form-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('That name is taken.'), findsOneWidget);
+  });
+
+  testWidgets('the detail shows actions only to people who may use them', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository(
+      lists: customers,
+      records: {
+        'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 2500},
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Balance'), findsWidgets);
+    expect(find.byKey(const Key('action-ledger')), findsNothing);
+    expect(find.byKey(const Key('detail-edit')), findsNothing);
+  });
+
+  testWidgets('a person with account access can open the ledger', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository(
+      lists: customers,
+      records: {
+        'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 2500},
+        'customers/1/ledger': {'balance': 2500, 'opening_balance': 0},
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'accounts.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('action-ledger')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Opening balance'), findsOneWidget);
+  });
+
+  Future<void> openSalesForm(
+    WidgetTester tester,
+    Map<String, bool> features,
+  ) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(),
+      permissions: const ['sales.view_own', 'sales.create', 'sales.discount'],
+      features: features,
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the discount field shows while the option is on', (tester) async {
+    await openSalesForm(tester, const {});
+
+    expect(find.byKey(const Key('field-discount')), findsOneWidget);
+  });
+
+  testWidgets('switching the discount option off hides the field', (
+    tester,
+  ) async {
+    await openSalesForm(tester, const {'discounts': false});
+
+    expect(find.byKey(const Key('field-discount')), findsNothing);
+    expect(find.byKey(const Key('field-barcodes')), findsOneWidget);
+  });
+
+  testWidgets('a tile that holds several modules opens a menu', (tester) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(),
+      permissions: const ['inventory.view'],
+    );
+
+    await tester.tap(find.byKey(const Key('section-inventory')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('module-stock_items')), findsOneWidget);
+    expect(find.byKey(const Key('module-products')), findsOneWidget);
+  });
+}

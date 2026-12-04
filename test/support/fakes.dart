@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:suitflow_app/core/data/resource_repository.dart';
 import 'package:suitflow_app/core/network/api_exception.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
@@ -65,10 +66,81 @@ const platformAdmin = AuthUser(
 /// Provider overrides for a test app with no network or secure storage.
 List<Override> fakeOverrides(
   FakeAuthRepository repository,
-  FakeTokenStorage tokens,
-) {
+  FakeTokenStorage tokens, [
+  ResourceRepository? resources,
+]) {
   return [
     authRepositoryProvider.overrideWithValue(repository),
     tokenStorageProvider.overrideWithValue(tokens),
+    if (resources != null) resourceRepositoryProvider.overrideWithValue(resources),
   ];
+}
+
+/// A resource repository with canned lists and a record of what was sent.
+class FakeResourceRepository implements ResourceRepository {
+  FakeResourceRepository({
+    this.lists = const {},
+    this.records = const {},
+    this.error,
+  });
+
+  /// Rows returned for a list path.
+  final Map<String, List<Map<String, dynamic>>> lists;
+
+  /// Data returned for a single GET path.
+  final Map<String, Map<String, dynamic>> records;
+
+  /// Thrown by [send] when set.
+  ApiException? error;
+
+  final List<({String method, String path, Map<String, dynamic> body})> sent =
+      [];
+
+  @override
+  Future<PagedResult> list(
+    String path, {
+    Map<String, dynamic> query = const {},
+    int page = 1,
+  }) async {
+    return PagedResult(
+      items: lists[path] ?? const [],
+      currentPage: 1,
+      lastPage: 1,
+    );
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic> query = const {},
+  }) async {
+    return records[path] ?? const {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> send(
+    String method,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    if (error != null) throw error!;
+    sent.add((method: method, path: path, body: body));
+    return const {};
+  }
+}
+
+/// A signed-in user with the given permissions and business options.
+AuthUser userWith(
+  List<String> permissions, {
+  Map<String, bool> features = const {},
+}) {
+  return AuthUser(
+    id: 5,
+    name: 'Tester',
+    email: 'tester@example.com',
+    businessName: 'Alpha Suits',
+    roles: const ['Tester'],
+    permissions: permissions,
+    features: features,
+  );
 }

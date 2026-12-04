@@ -8,12 +8,29 @@ import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/language_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/domain/auth_user.dart';
+import '../../modules/presentation/area_screen.dart';
+import '../../modules/presentation/module_list_screen.dart';
 import '../domain/home_sections.dart';
 
 /// The home screen is the same for every role; what it lists comes from the
 /// permissions the API returned for the signed-in person.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  void _open(BuildContext context, AuthUser user, HomeSection section) {
+    final strings = AppStrings.of(context);
+    final Widget screen;
+    if (section.modules.isEmpty) {
+      screen = const ReportsScreen();
+    } else {
+      final modules = visibleModules(user, section.modules);
+      screen = modules.length == 1
+          ? ModuleListScreen(module: modules.first)
+          : AreaScreen(title: section.title(strings), moduleIds: section.modules);
+    }
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
                       icon: section.icon,
                       color: colors.of(section.area),
                       title: section.title(strings),
-                      subtitle: strings.comingSoon,
+                      onTap: () => _open(context, user, section),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                   ],

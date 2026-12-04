@@ -16,9 +16,12 @@ class AppStrings {
         const AppStrings(Locale('en'));
   }
 
-  bool get _isUrdu => locale.languageCode == 'ur';
+  bool get isUrdu => locale.languageCode == 'ur';
 
-  String _t(String en, String ur) => _isUrdu ? ur : en;
+  /// Picks the English or Urdu text. Public so feature string files can use it.
+  String tr(String en, String ur) => isUrdu ? ur : en;
+
+  String _t(String en, String ur) => tr(en, ur);
 
   // General
   String get appName => 'SuitFlow';

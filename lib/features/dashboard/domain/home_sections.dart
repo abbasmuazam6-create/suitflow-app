@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../modules/domain/modules.dart';
 
 /// One tile on the home screen. It shows when the person holds any of
 /// [anyOf]; permissions come from the API, so what a role sees is data.
@@ -13,6 +14,7 @@ class HomeSection {
     required this.area,
     required this.anyOf,
     required this.title,
+    this.modules = const [],
   });
 
   final String id;
@@ -20,6 +22,9 @@ class HomeSection {
   final DomainRole area;
   final List<String> anyOf;
   final String Function(AppStrings strings) title;
+
+  /// Module ids (see `Modules`) this tile opens. Empty for the reports tile.
+  final List<String> modules;
 }
 
 abstract final class HomeSections {
@@ -30,6 +35,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['sales.view_own', 'sales.view_all', 'sales.create'],
       title: (s) => s.sales,
+      modules: const ['sales'],
     ),
     HomeSection(
       id: 'purchases',
@@ -37,6 +43,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['purchases.view', 'purchases.create'],
       title: (s) => s.purchases,
+      modules: const ['purchases'],
     ),
     HomeSection(
       id: 'suppliers',
@@ -44,6 +51,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['suppliers.view'],
       title: (s) => s.suppliers,
+      modules: const ['suppliers'],
     ),
     HomeSection(
       id: 'customers',
@@ -51,6 +59,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['customers.view'],
       title: (s) => s.customers,
+      modules: const ['customers'],
     ),
     HomeSection(
       id: 'representatives',
@@ -58,6 +67,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['representatives.view'],
       title: (s) => s.representatives,
+      modules: const ['representatives'],
     ),
     HomeSection(
       id: 'villages',
@@ -65,6 +75,7 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['villages.view'],
       title: (s) => s.villages,
+      modules: const ['villages'],
     ),
     HomeSection(
       id: 'production',
@@ -72,6 +83,7 @@ abstract final class HomeSections {
       area: DomainRole.manufacturing,
       anyOf: const ['production.view', 'production.manage'],
       title: (s) => s.production,
+      modules: const ['batches', 'stages'],
     ),
     HomeSection(
       id: 'inventory',
@@ -79,6 +91,7 @@ abstract final class HomeSections {
       area: DomainRole.stockAndAccounts,
       anyOf: const ['inventory.view'],
       title: (s) => s.inventory,
+      modules: const ['stock_items', 'products', 'fabrics', 'stock_movements'],
     ),
     HomeSection(
       id: 'distribution',
@@ -86,6 +99,7 @@ abstract final class HomeSections {
       area: DomainRole.stockAndAccounts,
       anyOf: const ['distribution.view', 'distribution.issue'],
       title: (s) => s.distribution,
+      modules: const ['distribution'],
     ),
     HomeSection(
       id: 'recoveries',
@@ -97,6 +111,7 @@ abstract final class HomeSections {
         'recoveries.create',
       ],
       title: (s) => s.recoveries,
+      modules: const ['recoveries'],
     ),
     HomeSection(
       id: 'accounts',
@@ -104,6 +119,7 @@ abstract final class HomeSections {
       area: DomainRole.stockAndAccounts,
       anyOf: const ['accounts.view', 'accounts.view_own'],
       title: (s) => s.accounts,
+      modules: const ['settlements', 'expenses'],
     ),
     HomeSection(
       id: 'commission',
@@ -111,6 +127,7 @@ abstract final class HomeSections {
       area: DomainRole.stockAndAccounts,
       anyOf: const ['commission.view'],
       title: (s) => s.commission,
+      modules: const ['commission_rules'],
     ),
     HomeSection(
       id: 'reports',
@@ -125,16 +142,26 @@ abstract final class HomeSections {
       area: DomainRole.trading,
       anyOf: const ['users.view'],
       title: (s) => s.users,
+      modules: const ['users'],
     ),
     HomeSection(
       id: 'settings',
       icon: Icons.settings_outlined,
       area: DomainRole.trading,
-      anyOf: const ['settings.view'],
+      anyOf: const ['audit.view'],
       title: (s) => s.settings,
+      modules: const ['audit'],
     ),
   ];
 
-  static List<HomeSection> visibleFor(AuthUser user) =>
-      all.where((section) => user.canAny(section.anyOf)).toList();
+  /// Tiles the person may open: they hold a permission for it and, for tiles
+  /// that open modules, at least one of those modules has its business option
+  /// switched on.
+  static List<HomeSection> visibleFor(AuthUser user) {
+    return all.where((section) {
+      if (!user.canAny(section.anyOf)) return false;
+      if (section.modules.isEmpty) return true;
+      return section.modules.any((id) => Modules.byId(id)?.visibleTo(user) ?? false);
+    }).toList();
+  }
 }
