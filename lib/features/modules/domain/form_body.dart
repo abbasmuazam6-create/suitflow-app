@@ -76,7 +76,7 @@ abstract final class FormBody {
         if (last) {
           current[index] = value;
         } else {
-          current = current[index]! as Object;
+          current = current[index]!;
         }
       }
     }
