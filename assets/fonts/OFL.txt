@@ -1,0 +1,5 @@
+Noto Nastaliq Urdu is Copyright 2022 The Noto Project Authors
+(https://github.com/notofonts/nastaliq).
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The licence text is available with an FAQ at https://openfontlicense.org

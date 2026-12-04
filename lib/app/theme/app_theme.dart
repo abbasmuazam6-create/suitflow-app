@@ -8,6 +8,20 @@ abstract final class AppTheme {
 
   static ThemeData dark() => _build(Brightness.dark);
 
+  /// The Nastaliq face for Urdu text. Its letters are tall and slanted, so the
+  /// line height is raised to stop the marks being clipped.
+  static const urduFont = 'NotoNastaliqUrdu';
+
+  static ThemeData forUrdu(ThemeData theme) {
+    return theme.copyWith(
+      textTheme: theme.textTheme.apply(
+        fontFamily: urduFont,
+        heightFactor: 1.5,
+      ),
+      primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: urduFont),
+    );
+  }
+
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     var scheme = ColorScheme.fromSeed(

@@ -27,3 +27,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  fonts:
+    # Urdu (Nastaliq) text. Used only while the app is in Urdu; see
+    # AppTheme.forUrdu. Licence: SIL Open Font License 1.1 (assets/fonts/OFL.txt).
+    - family: NotoNastaliqUrdu
+      fonts:
+        - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf
+        - asset: assets/fonts/NotoNastaliqUrdu-Bold.ttf
+          weight: 700

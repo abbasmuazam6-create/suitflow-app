@@ -62,8 +62,9 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
 
 - Every user-facing string lives in `lib/core/l10n/app_strings.dart` (English and
   Urdu); widgets never hold literal text. The language button switches live and
-  the layout flips to RTL. Still to do: remember the choice and bundle an Urdu
-  (Nastaliq) font.
+  the layout flips to RTL. The choice is remembered (`LanguageStorage`) and Urdu
+  text uses the bundled Noto Nastaliq Urdu font (`assets/fonts`, applied by
+  `AppTheme.forUrdu`; OFL licence in `assets/fonts/OFL.txt`).
 - Home tiles come from `lib/features/dashboard/domain/home_sections.dart`: a tile
   shows when the user holds any of its permissions. Add a module's tile there.
 - `AuthController` signs in, restores the saved session (401 clears the token;

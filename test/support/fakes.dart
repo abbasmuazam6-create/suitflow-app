@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:suitflow_app/core/data/resource_repository.dart';
 import 'package:suitflow_app/core/network/api_exception.dart';
+import 'package:suitflow_app/core/storage/language_storage.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
 import 'package:suitflow_app/features/auth/domain/auth_user.dart';
@@ -18,6 +19,18 @@ class FakeTokenStorage extends TokenStorage {
 
   @override
   Future<void> clear() async => token = null;
+}
+
+class FakeLanguageStorage extends LanguageStorage {
+  FakeLanguageStorage([this.code]);
+
+  String? code;
+
+  @override
+  Future<String?> read() async => code;
+
+  @override
+  Future<void> save(String value) async => code = value;
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -72,6 +85,7 @@ List<Override> fakeOverrides(
   return [
     authRepositoryProvider.overrideWithValue(repository),
     tokenStorageProvider.overrideWithValue(tokens),
+    languageStorageProvider.overrideWithValue(FakeLanguageStorage()),
     if (resources != null) resourceRepositoryProvider.overrideWithValue(resources),
   ];
 }

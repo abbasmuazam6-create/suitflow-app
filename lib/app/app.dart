@@ -29,6 +29,11 @@ class SuitFlowApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) {
+        final isUrdu = Localizations.localeOf(context).languageCode == 'ur';
+        if (!isUrdu || child == null) return child ?? const SizedBox.shrink();
+        return Theme(data: AppTheme.forUrdu(Theme.of(context)), child: child);
+      },
       routerConfig: router,
     );
   }
