@@ -157,7 +157,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(AppSpacing.md),
         itemCount: _items.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (context, index) {
           if (index == _items.length) {
             return TextButton(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import 'field_spec.dart';
 import 'module_config.dart';
+import 'module_strings.dart';
 
 /// Every module of the app as data: where it lives in the API, who may see and
 /// change it, which business option it needs, and its form fields. Adding a

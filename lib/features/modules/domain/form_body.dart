@@ -67,7 +67,7 @@ abstract final class FormBody {
           current = current.putIfAbsent(
             part,
             () => nextIsIndex ? <Object?>[] : <String, dynamic>{},
-          ) as Object;
+          );
         }
       } else if (current is List<Object?> && index != null) {
         while (current.length <= index) {
