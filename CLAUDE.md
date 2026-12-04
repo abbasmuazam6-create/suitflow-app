@@ -70,6 +70,21 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
   no signal shows a retry and keeps it) and refuses super admin accounts.
 - Tests fake `AuthRepository` and `TokenStorage` (`test/support/fakes.dart`).
 
+## Module screens (done)
+
+- Every business module is one entry in `lib/features/modules/domain/modules.dart`
+  (API path, view and manage permissions, business option, form fields, extra
+  actions). One list, form, detail and report screen in
+  `lib/features/modules/presentation/` serve them all; add a module by adding an
+  entry, its labels in `module_strings.dart` (English and Urdu) and a home tile.
+- Business options come from `/auth/me` (`business.features`, in
+  `AuthUser.features`). An option the super admin switched off hides the tile,
+  field, choice or action that needs it; unknown options count as on.
+- New sales and recoveries get a `client_uuid` (`newClientUuid()`), so a retried
+  upload is saved once. The offline database and sync queue are still to build.
+- Tests fake `ResourceRepository` (`FakeResourceRepository` in
+  `test/support/fakes.dart`).
+
 ## Quality
 
 - Run `flutter analyze --no-fatal-infos` and `flutter test` before committing.
