@@ -57,7 +57,7 @@ class ApiResourceRepository implements ResourceRepository {
   }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        path,
+        _url(path),
         queryParameters: {...query, 'page': page},
       );
       final body = response.data ?? const <String, dynamic>{};
@@ -85,7 +85,7 @@ class ApiResourceRepository implements ResourceRepository {
   }) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        path,
+        _url(path),
         queryParameters: query,
       );
       return _payload(response.data);
@@ -102,7 +102,7 @@ class ApiResourceRepository implements ResourceRepository {
   ) async {
     try {
       final response = await _dio.request<Map<String, dynamic>>(
-        path,
+        _url(path),
         data: body,
         options: Options(method: method),
       );
@@ -111,6 +111,10 @@ class ApiResourceRepository implements ResourceRepository {
       throw ApiException.fromDio(error);
     }
   }
+
+  /// Dio joins the base address and the path as plain text, so a path without
+  /// a leading slash would become `.../api/v1sales`.
+  String _url(String path) => path.startsWith('/') ? path : '/$path';
 
   Map<String, dynamic> _payload(Map<String, dynamic>? body) {
     if (body == null) return const {};
