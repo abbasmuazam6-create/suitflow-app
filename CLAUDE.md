@@ -86,6 +86,20 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
 - Tests fake `ResourceRepository` (`FakeResourceRepository` in
   `test/support/fakes.dart`).
 
+## Dashboard, ledgers, PDFs and pickers (done)
+
+- Home is the dashboard: `dashboardProvider` (`GET dashboard`) drawn by
+  `DashboardView` (tape chart, `StatTile`, `RankRow`, `SplitBar`), quick-action
+  chips, then the module tiles. Blocks the API omits are not drawn. Pull to
+  refresh and a refresh button on every page.
+- Customer and supplier ledgers open `LedgerScreen` (`ActionScreen` on
+  `ModuleAction`) with a PDF statement (`lib/core/pdf/`, `pdfOutputProvider`;
+  tests use `FakePdfOutput`). PDFs are Latin only: Nastaliq is not supported by
+  the `pdf` package.
+- Suits are chosen with `SuitPicker`: by product and quantity; scan, range and
+  paste appear only when the business has `barcode_labels`. Stock list has a
+  selection mode for bulk label printing (`printLabels`).
+
 ## Quality
 
 - Run `flutter analyze --no-fatal-infos` and `flutter test` before committing.
