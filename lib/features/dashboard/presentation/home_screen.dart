@@ -208,17 +208,19 @@ class HomeScreen extends ConsumerWidget {
             onTap: () => _open(context, user, section),
           );
       rows.add(
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: tile(sections[i])),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: i + 1 < sections.length
-                  ? tile(sections[i + 1])
-                  : const SizedBox(),
-            ),
-          ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tile(sections[i])),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: i + 1 < sections.length
+                    ? tile(sections[i + 1])
+                    : const SizedBox(),
+              ),
+            ],
+          ),
         ),
       );
       rows.add(const SizedBox(height: AppSpacing.sm));
