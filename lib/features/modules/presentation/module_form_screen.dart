@@ -359,7 +359,9 @@ class _LookupFieldState extends ConsumerState<_LookupField> {
   Future<void> _add() async {
     final added = await _quickAdd(context, ref, widget.field, _known);
     if (!mounted) return;
-    setState(() => _choices = _loadChoices(ref, widget.field));
+    setState(() {
+      _choices = _loadChoices(ref, widget.field);
+    });
     if (added.isNotEmpty) widget.onChanged(added.first);
   }
 
@@ -455,7 +457,9 @@ class _MultiLookupFieldState extends ConsumerState<_MultiLookupField> {
   Future<void> _add() async {
     final added = await _quickAdd(context, ref, widget.field, _known);
     if (!mounted) return;
-    setState(() => _choices = _loadChoices(ref, widget.field));
+    setState(() {
+      _choices = _loadChoices(ref, widget.field);
+    });
     if (added.isNotEmpty) widget.onChanged({..._selected, ...added}.toList());
   }
 
