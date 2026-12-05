@@ -32,6 +32,10 @@ enum FieldType {
 
   /// Ids separated by commas.
   intList,
+
+  /// Suits chosen by product and quantity, and (when the business uses
+  /// barcodes) by scanning or typing codes. Sent as `lines` and `barcodes`.
+  suitPicker,
 }
 
 /// One field of a module form. Which fields appear is data: a field can need a

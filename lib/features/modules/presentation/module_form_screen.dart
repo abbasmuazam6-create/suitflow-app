@@ -12,6 +12,7 @@ import '../domain/field_spec.dart';
 import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
 import '../domain/modules.dart';
+import 'suit_picker.dart';
 
 /// One form for every module. The fields, who may see them and which business
 /// options they need all come from the module definition.
@@ -239,6 +240,16 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           label: label,
           error: error,
           value: _values[field.key],
+          onChanged: (value) => setState(() => _values[field.key] = value),
+        );
+      case FieldType.suitPicker:
+        final user = ref.read(authControllerProvider).value;
+        return SuitPicker(
+          key: Key('field-${field.key}'),
+          label: label,
+          error: _errors['items'] ?? _errors['lines'] ?? _errors['barcodes'] ?? error,
+          value: _values[field.key],
+          barcodesEnabled: user?.featureEnabled('barcode_labels') ?? false,
           onChanged: (value) => setState(() => _values[field.key] = value),
         );
       case FieldType.text:

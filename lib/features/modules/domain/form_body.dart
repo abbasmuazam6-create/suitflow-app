@@ -39,6 +39,22 @@ abstract final class FormBody {
       case FieldType.intList:
         final list = splitInts('$raw');
         return list.isEmpty ? null : list;
+      case FieldType.suitPicker:
+        if (raw is! Map) return null;
+        final lines = [
+          for (final line in (raw['lines'] as List? ?? const []))
+            if (line is Map && (line['quantity'] as int? ?? 0) > 0)
+              {'product_id': line['product_id'], 'quantity': line['quantity']},
+        ];
+        final codes = [
+          for (final code in (raw['barcodes'] as List? ?? const []))
+            if ('$code'.trim().isNotEmpty) '$code'.trim(),
+        ];
+        if (lines.isEmpty && codes.isEmpty) return null;
+        return {
+          if (lines.isNotEmpty) 'lines': lines,
+          if (codes.isNotEmpty) 'barcodes': codes,
+        };
       case FieldType.text:
       case FieldType.multiline:
       case FieldType.decimal:
@@ -93,7 +109,12 @@ abstract final class FormBody {
     for (final field in fields) {
       if (!isVisible(field)) continue;
       final value = convert(field, values[field.key]);
-      if (value != null) setPath(body, field.key, value);
+      if (value == null) continue;
+      if (field.type == FieldType.suitPicker && value is Map<String, Object?>) {
+        body.addAll(value);
+      } else {
+        setPath(body, field.key, value);
+      }
     }
     return body;
   }
