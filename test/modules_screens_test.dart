@@ -159,7 +159,21 @@ void main() {
       lists: customers,
       records: {
         'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 2500},
-        'customers/1/ledger': {'balance': 2500, 'opening_balance': 0},
+        'customers/1/ledger': {
+          'balance': 2500,
+          'opening_balance': 0,
+          'entries': [
+            {
+              'date': '2026-12-01',
+              'type': 'sale',
+              'id': 9,
+              'debit': 4000,
+              'credit': 0,
+              'note': null,
+              'balance': 4000,
+            },
+          ],
+        },
       },
     );
     await openHome(
@@ -175,6 +189,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Opening balance'), findsOneWidget);
+    expect(find.text('Owes you'), findsOneWidget);
+    expect(find.text('Sale'), findsOneWidget);
+    expect(find.byKey(const Key('ledger-pdf')), findsOneWidget);
+    expect(find.byKey(const Key('refresh')), findsOneWidget);
   });
 
   Future<void> openSalesForm(
@@ -221,6 +239,67 @@ void main() {
 
     expect(find.byKey(const Key('module-stock_items')), findsOneWidget);
     expect(find.byKey(const Key('module-products')), findsOneWidget);
+  });
+
+  Future<void> openStock(
+    WidgetTester tester,
+    FakeResourceRepository resources, {
+    Map<String, bool> features = const {},
+  }) async {
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['inventory.view'],
+      features: features,
+    );
+    await tester.tap(find.byKey(const Key('section-inventory')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-stock_items')));
+    await tester.pumpAndSettle();
+  }
+
+  final stock = {
+    'stock-items': [
+      {'id': 1, 'barcode': 'SF-1', 'status': 'in_warehouse', 'selling_price': 4500},
+      {'id': 2, 'barcode': 'SF-2', 'status': 'in_warehouse', 'selling_price': 4500},
+    ],
+  };
+
+  testWidgets('suits can be selected and printed as labels', (tester) async {
+    final resources = FakeResourceRepository(
+      lists: stock,
+      records: {
+        'stock-items/labels': {
+          'data': [
+            {'barcode': 'SF-1', 'product': 'Cotton', 'selling_price': 4500},
+            {'barcode': 'SF-2', 'product': 'Cotton', 'selling_price': 4500},
+          ],
+        },
+      },
+    );
+    await openStock(tester, resources);
+
+    await tester.tap(find.byKey(const Key('select-start')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('select-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('print-labels')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+  });
+
+  testWidgets('label printing is hidden when barcodes are switched off', (
+    tester,
+  ) async {
+    await openStock(
+      tester,
+      FakeResourceRepository(lists: stock),
+      features: const {'barcode_labels': false},
+    );
+
+    expect(find.byKey(const Key('select-start')), findsNothing);
   });
 
   testWidgets('the refresh button reloads the list', (tester) async {

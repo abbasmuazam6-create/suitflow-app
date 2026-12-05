@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:suitflow_app/core/data/resource_repository.dart';
 import 'package:suitflow_app/core/network/api_exception.dart';
+import 'package:suitflow_app/core/pdf/pdf_output.dart';
 import 'package:suitflow_app/core/storage/language_storage.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
@@ -86,6 +89,7 @@ List<Override> fakeOverrides(
     authRepositoryProvider.overrideWithValue(repository),
     tokenStorageProvider.overrideWithValue(tokens),
     languageStorageProvider.overrideWithValue(FakeLanguageStorage()),
+    pdfOutputProvider.overrideWithValue(FakePdfOutput()),
     if (resources != null) resourceRepositoryProvider.overrideWithValue(resources),
   ];
 }
@@ -167,4 +171,14 @@ AuthUser userWith(
     permissions: permissions,
     features: features,
   );
+}
+
+/// Remembers the PDFs it was asked to show instead of opening a print dialog.
+class FakePdfOutput implements PdfOutput {
+  final List<({Uint8List bytes, String name})> shown = [];
+
+  @override
+  Future<void> show(Uint8List bytes, String filename) async {
+    shown.add((bytes: bytes, name: filename));
+  }
 }

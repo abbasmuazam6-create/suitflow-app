@@ -12,6 +12,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
 import 'data_view.dart';
+import 'label_printing.dart';
+import 'ledger_screen.dart';
 import 'module_form_screen.dart';
 import 'report_screen.dart';
 
@@ -75,6 +77,21 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
   Future<void> _run(ModuleAction action) async {
     final strings = AppStrings.of(context);
     final path = action.path(_item);
+
+    if (action.isReport && action.screen != ActionScreen.report) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => LedgerScreen(
+            title: strings.actionLabel(action.id),
+            path: path,
+            kind: action.screen == ActionScreen.customerLedger
+                ? LedgerKind.customer
+                : LedgerKind.supplier,
+          ),
+        ),
+      );
+      return;
+    }
 
     if (action.isReport) {
       await Navigator.of(context).push<void>(
@@ -161,6 +178,27 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
               tooltip: strings.word('refresh'),
               onPressed: _reload,
             ),
+            if (user != null &&
+                module.id == 'stock_items' &&
+                user.canAny(const ['inventory.view']) &&
+                user.featureEnabled('barcode_labels'))
+              IconButton(
+                key: const Key('detail-print'),
+                tooltip: strings.word('print_label'),
+                icon: const Icon(Icons.print_outlined),
+                onPressed: () async {
+                  final id = _item['id'];
+                  if (id is! int) return;
+                  try {
+                    await printLabels(ref, [id]);
+                  } on ApiException catch (error) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(error.message)),
+                    );
+                  }
+                },
+              ),
             if (user != null && module.mayEdit(user))
               IconButton(
                 key: const Key('detail-edit'),

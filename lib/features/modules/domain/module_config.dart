@@ -8,6 +8,12 @@ import 'field_spec.dart';
 
 typedef ItemText = String Function(Map<String, dynamic> item, AppStrings s);
 
+/// Whose account a ledger screen shows.
+enum LedgerKind { customer, supplier }
+
+/// The screen an action opens when it only reads (GET).
+enum ActionScreen { report, customerLedger, supplierLedger }
+
 /// An extra thing a person can do with one record: open a report about it
 /// (GET) or send a form (POST/PUT).
 class ModuleAction {
@@ -20,6 +26,7 @@ class ModuleAction {
     this.feature,
     this.preset,
     this.autoUuid = false,
+    this.screen = ActionScreen.report,
   });
 
   final String id;
@@ -32,6 +39,7 @@ class ModuleAction {
   /// Values sent with the form that the person does not type (e.g. the id).
   final Map<String, dynamic> Function(Map<String, dynamic> item)? preset;
   final bool autoUuid;
+  final ActionScreen screen;
 
   bool get isReport => method == 'GET';
 

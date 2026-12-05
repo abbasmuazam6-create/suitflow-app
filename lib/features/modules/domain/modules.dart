@@ -141,6 +141,7 @@ abstract final class Modules {
             id: 'ledger',
             method: 'GET',
             path: (i) => 'customers/${i['id']}/ledger',
+            screen: ActionScreen.customerLedger,
             anyOf: const ['accounts.view', 'accounts.view_own'],
           ),
         ],
@@ -230,6 +231,7 @@ abstract final class Modules {
             id: 'ledger',
             method: 'GET',
             path: (i) => 'suppliers/${i['id']}/ledger',
+            screen: ActionScreen.supplierLedger,
             anyOf: const ['suppliers.view'],
           ),
           ModuleAction(

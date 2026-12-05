@@ -9,10 +9,12 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../auth/domain/auth_user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
 import 'module_detail_screen.dart';
+import 'label_printing.dart';
 import 'module_form_screen.dart';
 
 /// A searchable, paged list for any module, with an add button when the
@@ -34,6 +36,9 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
   bool _loadingMore = false;
   String? _error;
   String _query = '';
+  bool _selecting = false;
+  bool _busy = false;
+  final Set<int> _selected = {};
 
   @override
   void initState() {
@@ -76,6 +81,54 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     }
   }
 
+  /// Suit labels can be printed when the business uses barcode labels.
+  bool _canPrint(AuthUser? user) =>
+      user != null &&
+      widget.module.id == 'stock_items' &&
+      user.canAny(const ['inventory.view']) &&
+      user.featureEnabled('barcode_labels');
+
+  void _toggle(int id) => setState(() {
+        if (!_selected.remove(id)) _selected.add(id);
+      });
+
+  Future<void> _selectAll() async {
+    setState(() => _busy = true);
+    try {
+      // Pull in every page first so "all" really means all of them.
+      while (_hasMore && _items.length < 2000 && mounted) {
+        await _load(more: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _selected.addAll(_items.map((item) => item['id']).whereType<int>());
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _print() async {
+    if (_selected.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      await printLabels(ref, _selected);
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _stopSelecting() => setState(() {
+        _selecting = false;
+        _selected.clear();
+      });
+
   Future<void> _open(Widget screen) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => screen),
@@ -92,15 +145,48 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(strings.moduleTitle(module.id)),
+        leading: _selecting
+            ? IconButton(
+                key: const Key('select-close'),
+                icon: const Icon(Icons.close),
+                onPressed: _stopSelecting,
+              )
+            : null,
+        title: Text(
+          _selecting
+              ? '${_selected.length} ${strings.word('selected')}'
+              : strings.moduleTitle(module.id),
+        ),
         actions: [
-          RefreshButton(
-            tooltip: strings.word('refresh'),
-            onPressed: _load,
-          ),
+          if (_selecting) ...[
+            IconButton(
+              key: const Key('select-all'),
+              tooltip: strings.word('select_all'),
+              icon: const Icon(Icons.select_all),
+              onPressed: _busy ? null : _selectAll,
+            ),
+            IconButton(
+              key: const Key('print-labels'),
+              tooltip: strings.word('print_labels'),
+              icon: const Icon(Icons.print_outlined),
+              onPressed: _busy || _selected.isEmpty ? null : _print,
+            ),
+          ] else ...[
+            if (_canPrint(user))
+              IconButton(
+                key: const Key('select-start'),
+                tooltip: strings.word('print_labels'),
+                icon: const Icon(Icons.qr_code_2),
+                onPressed: () => setState(() => _selecting = true),
+              ),
+            RefreshButton(
+              tooltip: strings.word('refresh'),
+              onPressed: _load,
+            ),
+          ],
         ],
       ),
-      floatingActionButton: user != null && module.mayCreate(user)
+      floatingActionButton: !_selecting && user != null && module.mayCreate(user)
           ? FloatingActionButton.extended(
               key: const Key('module-add'),
               icon: const Icon(Icons.add),
@@ -185,15 +271,29 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
             );
           }
           final item = _items[index];
-          return AppListTile(
+          final id = item['id'] is int ? item['id'] as int : null;
+          final tile = AppListTile(
             key: Key('row-${item['id']}'),
             icon: module.icon,
             color: colors.of(module.area),
             title: module.title(item, strings),
             subtitle: module.subtitle(item, strings),
-            onTap: module.hasDetail
-                ? () => _open(ModuleDetailScreen(module: module, item: item))
-                : null,
+            onTap: _selecting && id != null
+                ? () => _toggle(id)
+                : module.hasDetail
+                    ? () => _open(ModuleDetailScreen(module: module, item: item))
+                    : null,
+          );
+          if (!_selecting || id == null) return tile;
+          return Row(
+            children: [
+              Checkbox(
+                key: Key('check-$id'),
+                value: _selected.contains(id),
+                onChanged: (_) => _toggle(id),
+              ),
+              Expanded(child: tile),
+            ],
           );
         },
       ),
