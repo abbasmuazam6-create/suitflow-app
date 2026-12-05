@@ -205,7 +205,8 @@ void main() {
     await openSalesForm(tester, const {'discounts': false});
 
     expect(find.byKey(const Key('field-discount')), findsNothing);
-    expect(find.byKey(const Key('field-barcodes')), findsOneWidget);
+    expect(find.byKey(const Key('field-suit_selection')), findsOneWidget);
+    expect(find.byKey(const Key('suit-add-product')), findsOneWidget);
   });
 
   testWidgets('a tile that holds several modules opens a menu', (tester) async {

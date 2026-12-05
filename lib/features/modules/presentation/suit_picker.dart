@@ -81,34 +81,23 @@ class SuitPicker extends ConsumerWidget {
   }
 
   Future<void> _typeQuantity(BuildContext context, int index) async {
-    final lines = _lines;
     final strings = AppStrings.of(context);
-    final controller = TextEditingController(text: '${lines[index]['quantity']}');
-    final text = await showDialog<String>(
+    final answer = await showDialog<List<String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(strings.field('quantity')),
-        content: TextField(
-          key: const Key('quantity-input'),
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(strings.word('cancel')),
-          ),
-          FilledButton(
-            key: const Key('quantity-ok'),
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: Text(strings.word('apply')),
+      builder: (_) => _AskDialog(
+        title: strings.field('quantity'),
+        okKey: const Key('quantity-ok'),
+        fields: [
+          _AskField(
+            key: const Key('quantity-input'),
+            label: strings.field('quantity'),
+            initial: '${_lines[index]['quantity']}',
+            numeric: true,
           ),
         ],
       ),
     );
-    controller.dispose();
-    final quantity = int.tryParse((text ?? '').trim());
+    final quantity = int.tryParse((answer?.first ?? '').trim());
     if (quantity != null) _setQuantity(index, quantity);
   }
 
@@ -121,82 +110,47 @@ class SuitPicker extends ConsumerWidget {
 
   Future<void> _range(BuildContext context) async {
     final strings = AppStrings.of(context);
-    final from = TextEditingController();
-    final to = TextEditingController();
-    final ok = await showDialog<bool>(
+    final answer = await showDialog<List<String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(strings.word('range')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const Key('range-from'),
-              controller: from,
-              decoration: InputDecoration(labelText: strings.word('from_code')),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              key: const Key('range-to'),
-              controller: to,
-              decoration: InputDecoration(labelText: strings.word('to_code')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(strings.word('cancel')),
-          ),
-          FilledButton(
-            key: const Key('range-ok'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(strings.word('apply')),
-          ),
+      builder: (_) => _AskDialog(
+        title: strings.word('range'),
+        okKey: const Key('range-ok'),
+        fields: [
+          _AskField(key: const Key('range-from'), label: strings.word('from_code')),
+          _AskField(key: const Key('range-to'), label: strings.word('to_code')),
         ],
       ),
     );
-    final expanded = ok == true ? expandBarcodeRange(from.text, to.text) : null;
-    from.dispose();
-    to.dispose();
-    if (ok == true && expanded == null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.word('range_invalid'))),
-      );
+    if (answer == null) return;
+    final expanded = expandBarcodeRange(answer[0], answer[1]);
+    if (expanded == null) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.word('range_invalid'))),
+        );
+      }
+      return;
     }
-    if (expanded != null) _emit(_lines, {..._codes, ...expanded}.toList());
+    _emit(_lines, {..._codes, ...expanded}.toList());
   }
 
   Future<void> _type(BuildContext context) async {
     final strings = AppStrings.of(context);
-    final controller = TextEditingController();
-    final ok = await showDialog<bool>(
+    final answer = await showDialog<List<String>>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(strings.word('type_codes')),
-        content: TextField(
-          key: const Key('codes-input'),
-          controller: controller,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 8,
-          decoration: InputDecoration(helperText: strings.field('barcodes')),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(strings.word('cancel')),
-          ),
-          FilledButton(
-            key: const Key('codes-ok'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(strings.word('apply')),
+      builder: (_) => _AskDialog(
+        title: strings.word('type_codes'),
+        okKey: const Key('codes-ok'),
+        fields: [
+          _AskField(
+            key: const Key('codes-input'),
+            label: strings.field('barcodes'),
+            lines: 6,
           ),
         ],
       ),
     );
-    final typed = ok == true ? FormBody.splitList(controller.text) : <String>[];
-    controller.dispose();
+    final typed = FormBody.splitList(answer?.first ?? '');
     if (typed.isNotEmpty) _emit(_lines, {..._codes, ...typed}.toList());
   }
 
@@ -411,6 +365,97 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AskField {
+  const _AskField({
+    required this.key,
+    required this.label,
+    this.initial = '',
+    this.numeric = false,
+    this.lines = 1,
+  });
+
+  final Key key;
+  final String label;
+  final String initial;
+  final bool numeric;
+  final int lines;
+}
+
+/// A small dialog that owns its text controllers, so they are disposed only
+/// after the dialog has finished closing.
+class _AskDialog extends StatefulWidget {
+  const _AskDialog({
+    required this.title,
+    required this.fields,
+    required this.okKey,
+  });
+
+  final String title;
+  final List<_AskField> fields;
+  final Key okKey;
+
+  @override
+  State<_AskDialog> createState() => _AskDialogState();
+}
+
+class _AskDialogState extends State<_AskDialog> {
+  late final List<TextEditingController> _controllers = [
+    for (final field in widget.fields)
+      TextEditingController(text: field.initial),
+  ];
+
+  @override
+  void dispose() {
+    for (final controller in _controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < widget.fields.length; i++) ...[
+              TextField(
+                key: widget.fields[i].key,
+                controller: _controllers[i],
+                autofocus: i == 0,
+                minLines: widget.fields[i].lines,
+                maxLines: widget.fields[i].lines + 2,
+                keyboardType: widget.fields[i].numeric
+                    ? TextInputType.number
+                    : TextInputType.text,
+                decoration: InputDecoration(labelText: widget.fields[i].label),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.word('cancel')),
+        ),
+        FilledButton(
+          key: widget.okKey,
+          onPressed: () => Navigator.of(context).pop(
+            [for (final controller in _controllers) controller.text],
+          ),
+          child: Text(strings.word('apply')),
+        ),
+      ],
     );
   }
 }
