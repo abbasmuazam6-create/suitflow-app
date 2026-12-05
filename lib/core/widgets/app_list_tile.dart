@@ -30,6 +30,15 @@ class AppListTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
+            width: AppSizes.stripeWidth,
+            height: AppSizes.iconBadge,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Container(
             width: AppSizes.iconBadge,
             height: AppSizes.iconBadge,
             decoration: BoxDecoration(

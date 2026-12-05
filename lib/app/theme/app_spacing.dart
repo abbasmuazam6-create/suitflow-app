@@ -11,6 +11,7 @@ abstract final class AppRadii {
   static const double sm = 8;
   static const double md = 12;
   static const double lg = 16;
+  static const double xl = 24;
 }
 
 abstract final class AppSizes {
@@ -19,7 +20,18 @@ abstract final class AppSizes {
   static const double iconBadge = 44;
   static const double spinner = 22;
   static const double stateIcon = 56;
+  static const double statIcon = 20;
   static const double emptyAreaHeight = 240;
+
+  /// Dashboard: the tape chart, its ruler ticks and the thin area stripe on
+  /// list tiles.
+  static const double chartHeight = 112;
+  static const double tickHeight = 6;
+  static const double tickGap = 8;
+  static const double barMinHeight = 3;
+  static const double splitBarHeight = 12;
+  static const double rankBarHeight = 6;
+  static const double stripeWidth = 4;
 
   /// Content stops growing on tablets and landscape phones.
   static const double contentMaxWidth = 560;

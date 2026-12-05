@@ -90,7 +90,9 @@ List<Override> fakeOverrides(
     tokenStorageProvider.overrideWithValue(tokens),
     languageStorageProvider.overrideWithValue(FakeLanguageStorage()),
     pdfOutputProvider.overrideWithValue(FakePdfOutput()),
-    if (resources != null) resourceRepositoryProvider.overrideWithValue(resources),
+    resourceRepositoryProvider.overrideWithValue(
+      resources ?? FakeResourceRepository(),
+    ),
   ];
 }
 
@@ -106,6 +108,8 @@ class FakeResourceRepository implements ResourceRepository {
   /// Called after a successful [send], so a test can add the new record.
   final void Function(String method, String path, Map<String, dynamic> body)?
       onSend;
+
+  int getCalls = 0;
 
   /// How many times a list was loaded.
   int listCalls = 0;
@@ -141,6 +145,7 @@ class FakeResourceRepository implements ResourceRepository {
     String path, {
     Map<String, dynamic> query = const {},
   }) async {
+    getCalls++;
     return records[path] ?? const {};
   }
 
