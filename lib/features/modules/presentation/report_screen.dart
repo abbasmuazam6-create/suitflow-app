@@ -7,6 +7,7 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
+import '../domain/module_strings.dart';
 import 'data_view.dart';
 
 /// Loads one report or record from [path] and shows it.
