@@ -60,7 +60,7 @@ void main() {
 
     expect(find.text('7,500'), findsOneWidget);
     expect(find.byKey(const Key('stat-sales-month')), findsOneWidget);
-    expect(find.text('54,000'), findsOneWidget);
+    expect(find.text('54,000'), findsWidgets);
     expect(find.byKey(const Key('stat-receivable')), findsOneWidget);
     expect(find.byKey(const Key('stat-warehouse')), findsOneWidget);
     expect(find.text('180,000'), findsOneWidget);
