@@ -34,9 +34,12 @@ class FloatingNavBar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    // `heightFactor: 1` keeps the bar as tall as its content; a plain Center
+    // would fill all the height the Scaffold offers and cover the screen.
     return SafeArea(
       top: false,
       child: Center(
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
           child: Padding(
