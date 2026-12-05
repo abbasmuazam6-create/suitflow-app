@@ -6,6 +6,7 @@ import '../../../core/data/resource_repository.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
@@ -38,9 +39,9 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
     _reload();
   }
 
-  Future<void> _reload() async {
+  Future<void> _reload({bool silent = false}) async {
     setState(() {
-      _loading = true;
+      if (!silent) _loading = true;
       _error = null;
     });
     try {
@@ -156,6 +157,10 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
         appBar: AppBar(
           title: Text(module.title(_item, strings)),
           actions: [
+            RefreshButton(
+              tooltip: strings.word('refresh'),
+              onPressed: _reload,
+            ),
             if (user != null && module.mayEdit(user))
               IconButton(
                 key: const Key('detail-edit'),
@@ -188,7 +193,10 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                           retryLabel: strings.retry,
                           onRetry: _reload,
                         )
-                      : ListView(
+                      : RefreshIndicator(
+                          onRefresh: () => _reload(silent: true),
+                          child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppSpacing.md),
                           children: [
                             Text(
@@ -210,6 +218,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                               ],
                             ],
                           ],
+                        ),
                         ),
             ),
           ),

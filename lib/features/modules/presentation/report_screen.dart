@@ -5,6 +5,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/data/resource_repository.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import 'data_view.dart';
 
@@ -30,9 +31,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     setState(() {
-      _loading = true;
+      if (!silent) _loading = true;
       _error = null;
     });
     try {
@@ -56,7 +57,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final strings = AppStrings.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          RefreshButton(tooltip: strings.word('refresh'), onPressed: _load),
+        ],
+      ),
       body: SafeArea(
         child: Align(
           alignment: AlignmentDirectional.topCenter,
@@ -71,9 +77,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                         retryLabel: strings.retry,
                         onRetry: _load,
                       )
-                    : ListView(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        children: [DataView(data: _data)],
+                    : RefreshIndicator(
+                        onRefresh: () => _load(silent: true),
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          children: [DataView(data: _data)],
+                        ),
                       ),
           ),
         ),

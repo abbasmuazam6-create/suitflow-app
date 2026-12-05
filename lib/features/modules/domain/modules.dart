@@ -11,6 +11,15 @@ import 'module_strings.dart';
 abstract final class Modules {
   static ModuleConfig? byId(String id) => _all[id];
 
+  /// The module whose API list is [path] (used for "add new" next to a lookup).
+  static ModuleConfig? byPath(String? path) {
+    if (path == null) return null;
+    for (final module in _all.values) {
+      if (module.path == path) return module;
+    }
+    return null;
+  }
+
   static List<ModuleConfig> get all => _all.values.toList();
 
   static String _name(Object? record) =>

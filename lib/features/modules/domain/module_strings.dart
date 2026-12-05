@@ -150,6 +150,8 @@ const _words = <String, List<String>>{
   'sold_to_customer': ['Sold', 'فروخت'],
   // Screens
   'add': ['Add', 'شامل کریں'],
+  'refresh': ['Refresh', 'تازہ کریں'],
+  'add_new': ['Add new', 'نیا شامل کریں'],
   'edit': ['Edit', 'ترمیم'],
   'save': ['Save', 'محفوظ کریں'],
   'cancel': ['Cancel', 'منسوخ'],

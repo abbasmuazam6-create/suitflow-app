@@ -96,7 +96,15 @@ class FakeResourceRepository implements ResourceRepository {
     this.lists = const {},
     this.records = const {},
     this.error,
+    this.onSend,
   });
+
+  /// Called after a successful [send], so a test can add the new record.
+  final void Function(String method, String path, Map<String, dynamic> body)?
+      onSend;
+
+  /// How many times a list was loaded.
+  int listCalls = 0;
 
   /// Rows returned for a list path.
   final Map<String, List<Map<String, dynamic>>> lists;
@@ -116,6 +124,7 @@ class FakeResourceRepository implements ResourceRepository {
     Map<String, dynamic> query = const {},
     int page = 1,
   }) async {
+    listCalls++;
     return PagedResult(
       items: lists[path] ?? const [],
       currentPage: 1,
@@ -139,6 +148,7 @@ class FakeResourceRepository implements ResourceRepository {
   ) async {
     if (error != null) throw error!;
     sent.add((method: method, path: path, body: body));
+    onSend?.call(method, path, body);
     return const {};
   }
 }

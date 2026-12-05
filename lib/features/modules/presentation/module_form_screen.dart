@@ -11,6 +11,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/field_spec.dart';
 import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
+import '../domain/modules.dart';
 
 /// One form for every module. The fields, who may see them and which business
 /// options they need all come from the module definition.
@@ -281,7 +282,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
   }
 }
 
-/// Loads the choices for a lookup from the API (first 100, newest first).
+/// Loads the choices for a lookup from the API (first 100).
 Future<List<Map<String, dynamic>>> _loadChoices(
   WidgetRef ref,
   FieldSpec field,
@@ -291,6 +292,43 @@ Future<List<Map<String, dynamic>>> _loadChoices(
     query: const {'per_page': 100},
   );
   return page.items;
+}
+
+/// Opens the add form of the module behind a lookup, so a new customer,
+/// supplier or product can be created without leaving the sale or purchase.
+/// Returns the ids that did not exist before.
+Future<Set<int>> _quickAdd(
+  BuildContext context,
+  WidgetRef ref,
+  FieldSpec field,
+  Set<int> known,
+) async {
+  final module = Modules.byPath(field.lookupPath);
+  if (module == null) return {};
+  final strings = AppStrings.of(context);
+  final saved = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => ModuleFormScreen(
+        title: '${strings.word('add_new')}: ${strings.moduleTitle(module.id)}',
+        fields: module.fields,
+        autoUuid: module.autoUuid,
+        submit: (repo, body) =>
+            repo.send('POST', module.path, body).then((_) {}),
+      ),
+    ),
+  );
+  if (saved != true) return {};
+  final fresh = await _loadChoices(ref, field);
+  return {
+    for (final item in fresh)
+      if (item['id'] is int && !known.contains(item['id'])) item['id'] as int,
+  };
+}
+
+bool _mayQuickAdd(WidgetRef ref, FieldSpec field) {
+  final module = Modules.byPath(field.lookupPath);
+  final user = ref.read(authControllerProvider).value;
+  return module != null && user != null && module.mayCreate(user);
 }
 
 class _LookupField extends ConsumerStatefulWidget {
@@ -314,27 +352,41 @@ class _LookupField extends ConsumerStatefulWidget {
 }
 
 class _LookupFieldState extends ConsumerState<_LookupField> {
-  late final Future<List<Map<String, dynamic>>> _choices =
+  late Future<List<Map<String, dynamic>>> _choices =
       _loadChoices(ref, widget.field);
+  Set<int> _known = {};
+
+  Future<void> _add() async {
+    final added = await _quickAdd(context, ref, widget.field, _known);
+    if (!mounted) return;
+    setState(() => _choices = _loadChoices(ref, widget.field));
+    if (added.isNotEmpty) widget.onChanged(added.first);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _choices,
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <Map<String, dynamic>>[];
+        _known = {
+          for (final item in items)
+            if (item['id'] is int) item['id'] as int,
+        };
         final current = widget.value is int
             ? widget.value as int
             : int.tryParse('${widget.value ?? ''}');
         final known = items.any((item) => item['id'] == current);
-        return DropdownButtonFormField<int>(
-          key: ValueKey(known),
+        final dropdown = DropdownButtonFormField<int>(
+          key: ValueKey('${known}_${items.length}'),
           initialValue: known ? current : null,
           isExpanded: true,
           decoration: InputDecoration(
             labelText: widget.label,
             errorText: widget.error ??
-                (snapshot.hasError ? AppStrings.of(context).genericError : null),
+                (snapshot.hasError ? strings.genericError : null),
           ),
           items: [
             for (final item in items)
@@ -348,6 +400,21 @@ class _LookupFieldState extends ConsumerState<_LookupField> {
                 ),
           ],
           onChanged: widget.onChanged,
+        );
+
+        if (!_mayQuickAdd(ref, widget.field)) return dropdown;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: dropdown),
+            const SizedBox(width: AppSpacing.sm),
+            IconButton.filledTonal(
+              key: Key('quick-add-${widget.field.key}'),
+              tooltip: strings.word('add_new'),
+              icon: const Icon(Icons.add),
+              onPressed: _add,
+            ),
+          ],
         );
       },
     );
@@ -375,26 +442,54 @@ class _MultiLookupField extends ConsumerStatefulWidget {
 }
 
 class _MultiLookupFieldState extends ConsumerState<_MultiLookupField> {
-  late final Future<List<Map<String, dynamic>>> _choices =
+  late Future<List<Map<String, dynamic>>> _choices =
       _loadChoices(ref, widget.field);
+  Set<int> _known = {};
+
+  Set<int> get _selected => {
+        if (widget.value is List)
+          for (final id in widget.value as List)
+            if (id is int) id,
+      };
+
+  Future<void> _add() async {
+    final added = await _quickAdd(context, ref, widget.field, _known);
+    if (!mounted) return;
+    setState(() => _choices = _loadChoices(ref, widget.field));
+    if (added.isNotEmpty) widget.onChanged({..._selected, ...added}.toList());
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selected = <int>{
-      if (widget.value is List)
-        for (final id in widget.value as List)
-          if (id is int) id,
-    };
+    final strings = AppStrings.of(context);
+    final selected = _selected;
 
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: _choices,
       builder: (context, snapshot) {
         final items = snapshot.data ?? const <Map<String, dynamic>>[];
+        _known = {
+          for (final item in items)
+            if (item['id'] is int) item['id'] as int,
+        };
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.label, style: theme.textTheme.bodyMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(widget.label, style: theme.textTheme.bodyMedium),
+                ),
+                if (_mayQuickAdd(ref, widget.field))
+                  IconButton.filledTonal(
+                    key: Key('quick-add-${widget.field.key}'),
+                    tooltip: strings.word('add_new'),
+                    icon: const Icon(Icons.add),
+                    onPressed: _add,
+                  ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.sm),
             Wrap(
               spacing: AppSpacing.sm,
@@ -419,8 +514,8 @@ class _MultiLookupFieldState extends ConsumerState<_MultiLookupField> {
               Text(
                 widget.error!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
+                  color: theme.colorScheme.error,
+                ),
               ),
           ],
         );

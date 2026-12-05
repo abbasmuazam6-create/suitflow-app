@@ -221,4 +221,90 @@ void main() {
     expect(find.byKey(const Key('module-stock_items')), findsOneWidget);
     expect(find.byKey(const Key('module-products')), findsOneWidget);
   });
+
+  testWidgets('the refresh button reloads the list', (tester) async {
+    final resources = FakeResourceRepository(lists: customers);
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    expect(resources.listCalls, 1);
+
+    await tester.tap(find.byKey(const Key('refresh')));
+    await tester.pumpAndSettle();
+
+    expect(resources.listCalls, 2);
+  });
+
+  testWidgets('pulling the list down reloads it', (tester) async {
+    final resources = FakeResourceRepository(lists: customers);
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(resources.listCalls, 2);
+  });
+
+  testWidgets('a new customer can be added from inside the sale form', (
+    tester,
+  ) async {
+    final people = <Map<String, dynamic>>[];
+    final resources = FakeResourceRepository(
+      lists: {'customers': people},
+      onSend: (method, path, body) {
+        if (path == 'customers') {
+          people.add({'id': 9, 'name': body['name']});
+        }
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const [
+        'sales.view_own',
+        'sales.create',
+        'customers.view',
+        'customers.manage',
+      ],
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('quick-add-customer_id')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field-name')), 'Newcomer');
+    await tester.tap(find.byKey(const Key('form-save')));
+    await tester.pumpAndSettle();
+
+    expect(resources.sent.single.path, 'customers');
+    expect(find.text('Newcomer'), findsOneWidget);
+  });
+
+  testWidgets('no add button without permission to create the record', (
+    tester,
+  ) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(),
+      permissions: const ['sales.view_own', 'sales.create', 'customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('quick-add-customer_id')), findsNothing);
+  });
 }

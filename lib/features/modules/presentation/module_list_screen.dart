@@ -7,6 +7,7 @@ import '../../../core/data/resource_repository.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
@@ -40,11 +41,11 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     _load();
   }
 
-  Future<void> _load({bool more = false}) async {
+  Future<void> _load({bool more = false, bool silent = false}) async {
     setState(() {
       if (more) {
         _loadingMore = true;
-      } else {
+      } else if (!silent) {
         _loading = true;
         _error = null;
       }
@@ -90,7 +91,15 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     final colors = context.domainColors;
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.moduleTitle(module.id))),
+      appBar: AppBar(
+        title: Text(strings.moduleTitle(module.id)),
+        actions: [
+          RefreshButton(
+            tooltip: strings.word('refresh'),
+            onPressed: _load,
+          ),
+        ],
+      ),
       floatingActionButton: user != null && module.mayCreate(user)
           ? FloatingActionButton.extended(
               key: const Key('module-add'),
@@ -143,18 +152,27 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
   Widget _body(AppStrings strings, DomainColors colors) {
     if (_loading) return const LoadingView();
     if (_error != null) {
-      return ErrorView(
-        message: _error!,
-        retryLabel: strings.retry,
-        onRetry: _load,
+      return PullToRefresh(
+        onRefresh: () => _load(silent: true),
+        child: ErrorView(
+          message: _error!,
+          retryLabel: strings.retry,
+          onRetry: _load,
+        ),
       );
     }
-    if (_items.isEmpty) return EmptyView(message: strings.word('no_records'));
+    if (_items.isEmpty) {
+      return PullToRefresh(
+        onRefresh: () => _load(silent: true),
+        child: EmptyView(message: strings.word('no_records')),
+      );
+    }
 
     final module = widget.module;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(silent: true),
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.md),
         itemCount: _items.length + (_hasMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
