@@ -101,4 +101,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('field-suit_selection')), findsOneWidget);
   });
+
+  testWidgets('the bottom bar lists only the groups the person may open', (
+    tester,
+  ) async {
+    await openHome(
+      tester,
+      FakeResourceRepository(),
+      const ['sales.view_own', 'inventory.view'],
+    );
+
+    expect(find.byKey(const Key('nav-home')), findsOneWidget);
+    expect(find.byKey(const Key('nav-sell')), findsOneWidget);
+    expect(find.byKey(const Key('nav-stock')), findsOneWidget);
+    expect(find.byKey(const Key('nav-money')), findsNothing);
+    expect(find.byKey(const Key('nav-more')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('nav-stock')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('hub-inventory')), findsOneWidget);
+    expect(find.byKey(const Key('hub-sales')), findsNothing);
+  });
 }

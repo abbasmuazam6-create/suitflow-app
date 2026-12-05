@@ -12,6 +12,7 @@ abstract final class AppRadii {
   static const double md = 12;
   static const double lg = 16;
   static const double xl = 24;
+  static const double pill = 40;
 }
 
 abstract final class AppSizes {
@@ -32,6 +33,11 @@ abstract final class AppSizes {
   static const double splitBarHeight = 12;
   static const double rankBarHeight = 6;
   static const double stripeWidth = 4;
+  static const double statBadge = 34;
+  static const double cellCircle = 56;
+  static const double navHeight = 68;
+  static const double navCircle = 52;
+  static const double headerIcon = 44;
 
   /// Content stops growing on tablets and landscape phones.
   static const double contentMaxWidth = 560;

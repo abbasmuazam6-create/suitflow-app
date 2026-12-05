@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/l10n/app_strings.dart';
+import '../../../app/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/language_button.dart';
@@ -20,24 +22,26 @@ import '../data/dashboard_provider.dart';
 import '../domain/home_sections.dart';
 import 'dashboard_view.dart';
 
+/// Opens what a home section holds: a report list, one module or a menu of
+/// modules.
+void openHomeSection(BuildContext context, AuthUser user, HomeSection section) {
+  final strings = AppStrings.of(context);
+  final Widget screen;
+  if (section.modules.isEmpty) {
+    screen = const ReportsScreen();
+  } else {
+    final modules = visibleModules(user, section.modules);
+    screen = modules.length == 1
+        ? ModuleListScreen(module: modules.first)
+        : AreaScreen(title: section.title(strings), moduleIds: section.modules);
+  }
+  Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
+}
+
 /// The home screen is the same for every role; what it lists comes from the
 /// permissions the API returned for the signed-in person.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  void _open(BuildContext context, AuthUser user, HomeSection section) {
-    final strings = AppStrings.of(context);
-    final Widget screen;
-    if (section.modules.isEmpty) {
-      screen = const ReportsScreen();
-    } else {
-      final modules = visibleModules(user, section.modules);
-      screen = modules.length == 1
-          ? ModuleListScreen(module: modules.first)
-          : AreaScreen(title: section.title(strings), moduleIds: section.modules);
-    }
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen));
-  }
 
   /// Modules a person can start a record in straight from the home screen.
   static const _quickModules = ['sales', 'recoveries', 'purchases', 'expenses'];
@@ -89,103 +93,145 @@ class HomeScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.appName),
-        actions: [
-          RefreshButton(
-            tooltip: strings.word('refresh'),
-            onPressed: () => ref.invalidate(dashboardProvider),
-          ),
-          const LanguageButton(),
-          IconButton(
-            tooltip: strings.signOut,
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: AlignmentDirectional.topCenter,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-            child: RefreshIndicator(
-              onRefresh: refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.md),
-                children: [
-                  Text(
-                    strings.welcome(user.name),
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  if (user.businessName != null)
-                    Text(user.businessName!, style: theme.textTheme.bodyMedium),
-                  if (user.roles.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
+      body: RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            GradientHeader(
+              child: Theme(
+                data: AppTheme.onHeader(theme),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        for (final role in user.roles) Chip(label: Text(role)),
-                      ],
-                    ),
-                  ],
-                  if (quick.isNotEmpty) ...[
-                    SectionHeader(strings.word('quick_actions')),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        for (final module in quick)
-                          ActionChip(
-                            key: Key('quick-${module.id}'),
-                            avatar: Icon(
-                              Icons.add,
-                              color: colors.of(module.area),
-                            ),
-                            label: Text(strings.moduleTitle(module.id)),
-                            onPressed: () => _quick(context, ref, module.id),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.welcome(user.name),
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: AppColors.onHeader,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (user.businessName != null)
+                                Text(
+                                  user.businessName!,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.onHeaderMuted,
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
+                        RefreshButton(
+                          tooltip: strings.word('refresh'),
+                          onPressed: () => ref.invalidate(dashboardProvider),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        const LanguageButton(),
+                        IconButton(
+                          tooltip: strings.signOut,
+                          icon: const Icon(Icons.logout),
+                          onPressed: () =>
+                              ref.read(authControllerProvider.notifier).logout(),
+                        ),
                       ],
                     ),
-                  ],
-                  dashboard.when(
-                    data: (data) => DashboardView(data: data),
-                    loading: () => const Padding(
-                      padding: EdgeInsets.all(AppSpacing.lg),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                    error: (_, _) => Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      child: AppCard(
-                        onTap: () => ref.invalidate(dashboardProvider),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(strings.word('dashboard_failed')),
-                            ),
-                            Icon(
-                              Icons.refresh,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ],
-                        ),
+                    if (user.roles.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        children: [
+                          for (final role in user.roles)
+                            Chip(label: Text(role)),
+                        ],
                       ),
-                    ),
-                  ),
-                  SectionHeader(strings.word('modules')),
-                  if (sections.isEmpty)
-                    SizedBox(
-                      height: AppSizes.emptyAreaHeight,
-                      child: EmptyView(message: strings.noAccess),
-                    )
-                  else
-                    _sectionGrid(context, user, sections, colors),
-                ],
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
+            Center(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (quick.isNotEmpty) ...[
+                        SectionHeader(strings.word('quick_actions')),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final module in quick)
+                              ActionChip(
+                                key: Key('quick-${module.id}'),
+                                backgroundColor: colors
+                                    .of(module.area)
+                                    .withValues(alpha: 0.14),
+                                side: BorderSide.none,
+                                avatar: Icon(
+                                  Icons.add,
+                                  color: colors.of(module.area),
+                                ),
+                                label: Text(strings.moduleTitle(module.id)),
+                                onPressed: () =>
+                                    _quick(context, ref, module.id),
+                              ),
+                          ],
+                        ),
+                      ],
+                      dashboard.when(
+                        data: (data) => Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.md),
+                          child: DashboardView(data: data),
+                        ),
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(AppSpacing.lg),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                        error: (_, _) => Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.md),
+                          child: AppCard(
+                            onTap: () => ref.invalidate(dashboardProvider),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(strings.word('dashboard_failed')),
+                                ),
+                                Icon(
+                                  Icons.refresh,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      SectionHeader(strings.word('modules')),
+                      if (sections.isEmpty)
+                        SizedBox(
+                          height: AppSizes.emptyAreaHeight,
+                          child: EmptyView(message: strings.noAccess),
+                        )
+                      else
+                        _sectionGrid(context, user, sections, colors),
+                      // Room for the floating bar.
+                      const SizedBox(height: AppSizes.navHeight),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -198,41 +244,36 @@ class HomeScreen extends ConsumerWidget {
     DomainColors colors,
   ) {
     final strings = AppStrings.of(context);
-    final rows = <Widget>[];
-    for (var i = 0; i < sections.length; i += 2) {
-      Widget tile(HomeSection section) => _SectionTile(
-            key: Key('section-${section.id}'),
-            icon: section.icon,
-            color: colors.of(section.area),
-            title: section.title(strings),
-            onTap: () => _open(context, user, section),
-          );
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+
+    return AppCard(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const columns = 4;
+          final cell = constraints.maxWidth / columns;
+          return Wrap(
             children: [
-              Expanded(child: tile(sections[i])),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: i + 1 < sections.length
-                    ? tile(sections[i + 1])
-                    : const SizedBox(),
-              ),
+              for (final section in sections)
+                SizedBox(
+                  width: cell,
+                  child: _SectionCell(
+                    key: Key('section-${section.id}'),
+                    icon: section.icon,
+                    color: colors.of(section.area),
+                    title: section.title(strings),
+                    onTap: () => openHomeSection(context, user, section),
+                  ),
+                ),
             ],
-          ),
-        ),
-      );
-      rows.add(const SizedBox(height: AppSpacing.sm));
-    }
-    return Column(children: rows);
+          );
+        },
+      ),
+    );
   }
 }
 
-/// A module entry: a tinted badge over its name, with the business-area
-/// colour as a stripe on the leading edge.
-class _SectionTile extends StatelessWidget {
-  const _SectionTile({
+/// A module entry: a round icon over its name.
+class _SectionCell extends StatelessWidget {
+  const _SectionCell({
     super.key,
     required this.icon,
     required this.color,
@@ -249,30 +290,35 @@ class _SectionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AppCard(
+    return InkWell(
       onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: AppSizes.stripeWidth,
-            height: AppSizes.iconBadge,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(AppRadii.sm),
+      borderRadius: BorderRadius.circular(AppRadii.lg),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSpacing.sm,
+          horizontal: AppSpacing.xs,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: AppSizes.cellCircle,
+              height: AppSizes.cellCircle,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Icon(icon, color: color),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
+            const SizedBox(height: AppSpacing.xs),
+            Text(
               title,
               maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
+              style: theme.textTheme.labelMedium,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

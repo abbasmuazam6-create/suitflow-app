@@ -34,7 +34,15 @@ class StatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: AppSizes.statIcon),
+              Container(
+                width: AppSizes.statBadge,
+                height: AppSizes.statBadge,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: AppSizes.statIcon),
+              ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(

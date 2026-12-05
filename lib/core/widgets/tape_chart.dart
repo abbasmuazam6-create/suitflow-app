@@ -10,11 +10,15 @@ class TapeChart extends StatelessWidget {
     required this.values,
     required this.labels,
     required this.color,
+    this.tickColor,
+    this.labelColor,
   });
 
   final List<int> values;
   final List<String> labels;
   final Color color;
+  final Color? tickColor;
+  final Color? labelColor;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +33,7 @@ class TapeChart extends StatelessWidget {
             painter: _TapePainter(
               values: values,
               color: color,
-              tick: theme.colorScheme.outline,
+              tick: tickColor ?? theme.colorScheme.outline,
             ),
           ),
         ),
@@ -42,7 +46,7 @@ class TapeChart extends StatelessWidget {
                   label,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: labelColor ?? theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

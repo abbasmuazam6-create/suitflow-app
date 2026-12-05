@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
@@ -28,19 +29,24 @@ abstract final class AppTheme {
       seedColor: AppColors.seed,
       brightness: brightness,
     );
-    if (isDark) {
-      scheme = scheme.copyWith(
-        surface: AppColors.darkSurface,
-        surfaceContainer: AppColors.darkSurfaceContainer,
-        surfaceContainerLow: AppColors.darkSurfaceContainer,
-      );
-    }
+    scheme = isDark
+        ? scheme.copyWith(
+            primary: AppColors.primaryDark,
+            onPrimary: AppColors.midnight,
+            surface: AppColors.darkSurface,
+            surfaceContainer: AppColors.darkSurfaceContainer,
+            surfaceContainerLow: AppColors.darkSurfaceContainer,
+          )
+        : scheme.copyWith(
+            primary: AppColors.primaryLight,
+            onPrimary: AppColors.onHeader,
+            surface: AppColors.lightCanvas,
+            surfaceContainer: AppColors.lightCard,
+            surfaceContainerLow: AppColors.lightCard,
+          );
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final text = base.textTheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.md),
-    );
     const buttonSize = Size.fromHeight(AppSizes.touchTarget);
 
     return base.copyWith(
@@ -57,29 +63,74 @@ abstract final class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
-        backgroundColor: scheme.surface,
+        backgroundColor: isDark ? scheme.surface : AppColors.midnight,
+        foregroundColor: isDark ? scheme.onSurface : AppColors.onHeader,
         scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: text.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: isDark ? scheme.onSurface : AppColors.onHeader,
+        ),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: isDark ? 0 : 1.5,
+        shadowColor: AppColors.midnight.withValues(alpha: 0.12),
         margin: EdgeInsets.zero,
         color: scheme.surfaceContainer,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+          side: isDark
+              ? BorderSide(color: scheme.outlineVariant)
+              : BorderSide.none,
         ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        fillColor: isDark ? null : AppColors.lightCard,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppRadii.lg),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: FilledButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: const StadiumBorder(),
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: OutlinedButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: const StadiumBorder(),
+        ),
+      ),
+    );
+  }
+
+  /// Content that sits on the dark header band (greeting, icon buttons, role
+  /// chips) is drawn in white.
+  static ThemeData onHeader(ThemeData theme) {
+    return theme.copyWith(
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: AppColors.onHeader,
+          backgroundColor: AppColors.onHeaderFaint,
+          minimumSize: const Size.square(AppSizes.headerIcon),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.onHeader),
+      ),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        backgroundColor: AppColors.onHeaderFaint,
+        side: BorderSide.none,
+        labelStyle: theme.textTheme.labelMedium?.copyWith(
+          color: AppColors.onHeader,
+        ),
       ),
     );
   }

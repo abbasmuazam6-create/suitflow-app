@@ -333,47 +333,58 @@ class DashboardView extends StatelessWidget {
     final today = _map(sales['today']);
     final week = _list(sales['week']);
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            strings.word('sales_today'),
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              formatAmount(_int(today?['total'])),
-              key: const Key('hero-total'),
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colors.trading,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: AppColors.headerGradient,
+        borderRadius: BorderRadius.circular(AppRadii.xl),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              strings.word('sales_today'),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: AppColors.onHeaderMuted,
               ),
             ),
-          ),
-          Text(
-            '${_int(today?['count'])} ${strings.word('sales_count')}',
-            style: theme.textTheme.bodyMedium,
-          ),
-          if (week.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.md),
-            TapeChart(
-              values: [for (final day in week) _int(day['total'])],
-              labels: [
-                for (final day in week)
-                  '${day['date']}'.length >= 10
-                      ? '${day['date']}'.substring(8, 10)
-                      : '',
-              ],
-              color: colors.trading,
+            const SizedBox(height: AppSpacing.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                formatAmount(_int(today?['total'])),
+                key: const Key('hero-total'),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.onHeader,
+                ),
+              ),
             ),
+            Text(
+              '${_int(today?['count'])} ${strings.word('sales_count')}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.onHeaderMuted,
+              ),
+            ),
+            if (week.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              TapeChart(
+                values: [for (final day in week) _int(day['total'])],
+                labels: [
+                  for (final day in week)
+                    '${day['date']}'.length >= 10
+                        ? '${day['date']}'.substring(8, 10)
+                        : '',
+                ],
+                color: AppColors.amber,
+                tickColor: AppColors.onHeaderMuted,
+                labelColor: AppColors.onHeaderMuted,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
