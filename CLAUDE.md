@@ -100,6 +100,17 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
   paste appear only when the business has `barcode_labels`. Stock list has a
   selection mode for bulk label printing (`printLabels`).
 
+## Look and navigation (done)
+
+- Bright, modern look: soft grey canvas with white rounded cards in light mode,
+  a dark gradient header band (`GradientHeader`, tokens `AppColors.midnight*`,
+  `onHeader*`), rose primary, pill buttons, round-icon grid on Home.
+- `HomeShell` is the signed-in screen: Home plus a `FloatingNavBar` whose
+  groups come from `NavGroups` (sell, stock, money, more); a group with nothing
+  the person may open is hidden. Add a module's section id to a group there.
+- A Scaffold's `bottomNavigationBar` must not use a plain `Center` (it fills the
+  height); use `heightFactor: 1`.
+
 ## Quality
 
 - Run `flutter analyze --no-fatal-infos` and `flutter test` before committing.
