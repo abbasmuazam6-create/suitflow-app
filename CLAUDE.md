@@ -117,9 +117,11 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
   `FilterBar` (today, this week, this month, picked range, choices, All) sends
   `from`, `to` and the choice as query parameters. Reports with dates pass the
   same range.
-- Reports: `buildReportBlocks` turns any report JSON into figures and tables,
-  shown with every cell bordered and printed with `buildReportPdf` (bordered
-  tables, shaded header, page numbers). New report fields need no new screen.
+- Reports: `buildReportBlocks` turns any report JSON into figures and tables.
+  On screen (`report_visuals.dart`) figures are cards (with a paid/due split
+  bar) and a table becomes a chart (day bars for dates, ranked bars otherwise)
+  plus one card per row; the PDF (`buildReportPdf`) keeps bordered tables with
+  a shaded header and page numbers. New report fields need no new screen.
 - Receipts: the `sale_receipts` option (super admin switch) shows a print button
   on a sale; `buildReceiptPdf` makes an 80 mm roll receipt. PDFs are Latin only,
   so Urdu names print as `?`.
@@ -149,3 +151,19 @@ Follow `suitflow-api/docs/03-roadmap.md`. Screens are built after the API
 endpoint they depend on exists. Before building, raise the open decisions with the
 owner: roles package, commission model, offline sync conflict rules, Urdu/RTL
 from the start or later, and credit sales / returns / stock write-offs.
+
+## Forms, details, filter counts and receipts (done)
+
+- Add forms (`ModuleFormScreen`) group fields into cards (the suit picker in its
+  own card) and pair short fields (dates, amounts, choices) side by side. Save
+  is a large full-width button; sales also get "Save & print" (`submitAndPrint`,
+  needs `sale_receipts`) that opens the till receipt after the sale is saved.
+- A sale's customer is optional (walk-in, cash only: credit is offered only once
+  a customer is chosen, `FieldSpec.optionNeeds`). Recoveries pick from customers
+  who owe (`lookupQuery: {'owing': 1}`).
+- Detail pages use `RecordView`: header with status chips and actions, figure
+  cards (total, paid, due...), a facts card, and related records as cards.
+- Filter chips show how many records they would list: the list screen asks
+  `per_page=1` per chip and reads `meta.total` (`PagedResult.total`); tests'
+  `FakeResourceRepository` keeps those out of `listCalls` (see `countQueries`).
+- Receipts have two layouts (`ReceiptLayout.roll` 80 mm, `a4` invoice).
