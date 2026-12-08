@@ -140,6 +140,12 @@ class FakeResourceRepository implements ResourceRepository {
   final List<({String method, String path, Map<String, dynamic> body})> sent =
       [];
 
+  /// How many times a refresh asked to forget remembered data.
+  int clearCalls = 0;
+
+  @override
+  void clearCache() => clearCalls++;
+
   @override
   Future<PagedResult> list(
     String path, {

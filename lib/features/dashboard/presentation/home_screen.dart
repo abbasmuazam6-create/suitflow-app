@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/resource_repository.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/l10n/app_strings.dart';
@@ -83,8 +84,13 @@ class HomeScreen extends ConsumerWidget {
           if (module.visibleTo(user) && module.mayCreate(user)) module,
     ];
 
-    Future<void> refresh() async {
+    void reload() {
+      ref.read(resourceRepositoryProvider).clearCache();
       ref.invalidate(dashboardProvider);
+    }
+
+    Future<void> refresh() async {
+      reload();
       try {
         await ref.read(dashboardProvider.future);
       } catch (_) {
@@ -130,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                         RefreshButton(
                           tooltip: strings.word('refresh'),
-                          onPressed: () => ref.invalidate(dashboardProvider),
+                          onPressed: reload,
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         const LanguageButton(),
@@ -209,7 +215,7 @@ class HomeScreen extends ConsumerWidget {
                         error: (_, _) => Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.md),
                           child: AppCard(
-                            onTap: () => ref.invalidate(dashboardProvider),
+                            onTap: reload,
                             child: Row(
                               children: [
                                 Expanded(

@@ -187,3 +187,14 @@ from the start or later, and credit sales / returns / stock write-offs.
   distribution's date and note; a batch's start date and notes). To change
   suits or quantities, delete and record again.
 
+
+## Cached pages (done)
+
+- `resourceRepositoryProvider` wraps the API in `CachingResourceRepository`: a
+  list, record or report that was loaded once is answered from memory (same
+  path, query and page) until the person refreshes (refresh button, pull down,
+  retry: `clearCache()`), saves, edits, deletes or runs an action (every `send`
+  clears it), or signs in or out. A failed read is not kept. Nothing is stored
+  on disk; closing the app forgets it. A new screen that reloads on a refresh
+  gesture must call `ref.read(resourceRepositoryProvider).clearCache()` first.
+- `FakeResourceRepository` counts `clearCalls`.

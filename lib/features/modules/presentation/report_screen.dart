@@ -50,7 +50,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     _load();
   }
 
-  Future<void> _load({bool silent = false}) async {
+  Future<void> _load({bool silent = false, bool refresh = false}) async {
+    if (refresh) ref.read(resourceRepositoryProvider).clearCache();
     setState(() {
       if (!silent) _loading = true;
       _error = null;
@@ -143,7 +144,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             onPressed: _data == null ? null : _pdf,
           ),
-          RefreshButton(tooltip: strings.word('refresh'), onPressed: _load),
+          RefreshButton(tooltip: strings.word('refresh'), onPressed: () => _load(refresh: true)),
         ],
       ),
       body: SafeArea(
@@ -182,18 +183,18 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     if (_loading) return const LoadingView();
     if (_error != null) {
       return PullToRefresh(
-        onRefresh: () => _load(silent: true),
+        onRefresh: () => _load(silent: true, refresh: true),
         child: ErrorView(
           message: _error!,
           retryLabel: strings.retry,
-          onRetry: _load,
+          onRetry: () => _load(refresh: true),
         ),
       );
     }
 
     final blocks = buildReportBlocks(_data ?? const {});
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
+      onRefresh: () => _load(silent: true, refresh: true),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.md),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/resource_repository.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/storage/token_storage.dart';
 import '../data/auth_repository.dart';
@@ -50,6 +51,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       throw const PlatformAdminException();
     }
 
+    ref.read(resourceRepositoryProvider).clearCache();
     state = AsyncData(session.user);
   }
 
@@ -60,6 +62,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       // Signing out works offline: the token is removed from this phone.
     }
     await ref.read(tokenStorageProvider).clear();
+    ref.read(resourceRepositoryProvider).clearCache();
     state = const AsyncData(null);
   }
 }

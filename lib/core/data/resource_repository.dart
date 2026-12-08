@@ -46,6 +46,81 @@ abstract class ResourceRepository {
     String path,
     Map<String, dynamic> body,
   );
+
+  /// Forget anything remembered, so the next read asks the server again.
+  /// Only the caching repository remembers; others do nothing.
+  void clearCache() {}
+}
+
+/// Remembers what the server answered, so a page that was loaded once shows
+/// the same data again at once until the person refreshes. Any write (save,
+/// edit, delete, action) clears everything, because it may change many pages.
+/// A failed read is not remembered.
+class CachingResourceRepository implements ResourceRepository {
+  CachingResourceRepository(this._inner, {this.maxEntries = 300});
+
+  final ResourceRepository _inner;
+  final int maxEntries;
+
+  final Map<String, Future<PagedResult>> _lists = {};
+  final Map<String, Future<Map<String, dynamic>>> _records = {};
+
+  String _key(String path, Map<String, dynamic> query, [int? page]) {
+    final names = query.keys.toList()..sort();
+    return [path, page ?? '', for (final n in names) '$n=${query[n]}'].join('|');
+  }
+
+  Future<T> _remember<T>(Map<String, Future<T>> store, String key, Future<T> Function() load) {
+    final known = store[key];
+    if (known != null) return known;
+    if (store.length >= maxEntries) store.remove(store.keys.first);
+    final future = load();
+    store[key] = future;
+    // A failed read is forgotten so the next try asks the server again.
+    future.then<void>((_) {}, onError: (Object _, StackTrace _) {
+      if (identical(store[key], future)) store.remove(key);
+    });
+    return future;
+  }
+
+  @override
+  Future<PagedResult> list(
+    String path, {
+    Map<String, dynamic> query = const {},
+    int page = 1,
+  }) =>
+      _remember(_lists, _key(path, query, page),
+          () => _inner.list(path, query: query, page: page));
+
+  @override
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic> query = const {},
+  }) async {
+    final data = await _remember(
+        _records, _key(path, query), () => _inner.get(path, query: query));
+    return Map<String, dynamic>.of(data);
+  }
+
+  @override
+  Future<Map<String, dynamic>> send(
+    String method,
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      return await _inner.send(method, path, body);
+    } finally {
+      clearCache();
+    }
+  }
+
+  @override
+  void clearCache() {
+    _lists.clear();
+    _records.clear();
+    _inner.clearCache();
+  }
 }
 
 class ApiResourceRepository implements ResourceRepository {
@@ -131,7 +206,9 @@ class ApiResourceRepository implements ResourceRepository {
 }
 
 final resourceRepositoryProvider = Provider<ResourceRepository>((ref) {
-  return ApiResourceRepository(ref.watch(apiClientProvider));
+  return CachingResourceRepository(
+    ApiResourceRepository(ref.watch(apiClientProvider)),
+  );
 });
 
 /// An id the phone makes for each sale or recovery, so a retried upload is

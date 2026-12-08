@@ -43,7 +43,8 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
     _reload();
   }
 
-  Future<void> _reload({bool silent = false}) async {
+  Future<void> _reload({bool silent = false, bool refresh = false}) async {
+    if (refresh) ref.read(resourceRepositoryProvider).clearCache();
     setState(() {
       if (!silent) _loading = true;
       _error = null;
@@ -292,7 +293,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
           actions: [
             RefreshButton(
               tooltip: strings.word('refresh'),
-              onPressed: _reload,
+              onPressed: () => _reload(refresh: true),
             ),
             if (user != null &&
                 module.id == 'stock_items' &&
@@ -379,10 +380,10 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                       ? ErrorView(
                           message: _error!,
                           retryLabel: strings.retry,
-                          onRetry: _reload,
+                          onRetry: () => _reload(refresh: true),
                         )
                       : RefreshIndicator(
-                          onRefresh: () => _reload(silent: true),
+                          onRefresh: () => _reload(silent: true, refresh: true),
                           child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppSpacing.md),

@@ -56,7 +56,12 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     _load();
   }
 
-  Future<void> _load({bool more = false, bool silent = false}) async {
+  Future<void> _load({
+    bool more = false,
+    bool silent = false,
+    bool refresh = false,
+  }) async {
+    if (refresh) ref.read(resourceRepositoryProvider).clearCache();
     setState(() {
       if (more) {
         _loadingMore = true;
@@ -259,7 +264,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
               ),
             RefreshButton(
               tooltip: strings.word('refresh'),
-              onPressed: _load,
+              onPressed: () => _load(refresh: true),
             ),
           ],
         ],
@@ -366,24 +371,24 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     if (_loading) return const LoadingView();
     if (_error != null) {
       return PullToRefresh(
-        onRefresh: () => _load(silent: true),
+        onRefresh: () => _load(silent: true, refresh: true),
         child: ErrorView(
           message: _error!,
           retryLabel: strings.retry,
-          onRetry: _load,
+          onRetry: () => _load(refresh: true),
         ),
       );
     }
     if (_items.isEmpty) {
       return PullToRefresh(
-        onRefresh: () => _load(silent: true),
+        onRefresh: () => _load(silent: true, refresh: true),
         child: EmptyView(message: strings.word('no_records')),
       );
     }
 
     final module = widget.module;
     return RefreshIndicator(
-      onRefresh: () => _load(silent: true),
+      onRefresh: () => _load(silent: true, refresh: true),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.md),
