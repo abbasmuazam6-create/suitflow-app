@@ -8,7 +8,6 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/pdf/pdf_output.dart';
 import '../../../core/pdf/report_pdf.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/filter_bar.dart';
 import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/section_header.dart';
@@ -16,9 +15,10 @@ import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_strings.dart';
 import '../domain/report_model.dart';
+import 'report_visuals.dart';
 
-/// Loads one report from [path] and shows it as figures and bordered tables,
-/// with a date range when the report has one and a PDF for printing.
+/// Loads one report from [path] and shows it as figure cards and charts (the
+/// PDF keeps the bordered tables), with a date range when the report has one.
 class ReportScreen extends ConsumerStatefulWidget {
   const ReportScreen({
     super.key,
@@ -206,117 +206,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           for (var i = 0; i < blocks.length; i++) ...[
             if (blocks[i].titleKey != null)
               SectionHeader(strings.field(blocks[i].titleKey!)),
-            switch (blocks[i]) {
-              final FiguresBlock block => _Figures(block: block, strings: strings),
-              final TableBlock block => _BorderedTable(
-                  key: Key('report-table-$i'),
-                  block: block,
-                  strings: strings,
-                ),
-            },
+            ReportBlockView(
+              key: Key('report-block-$i'),
+              block: blocks[i],
+              strings: strings,
+            ),
             const SizedBox(height: AppSpacing.sm),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _Figures extends StatelessWidget {
-  const _Figures({required this.block, required this.strings});
-
-  final FiguresBlock block;
-  final AppStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return AppCard(
-      child: Column(
-        children: [
-          for (final row in block.rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      strings.field(row.key),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                  Text(
-                    reportCell(strings, row.key, row.value),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A table with a line around every cell and a shaded header, like a printed
-/// report. Wide tables scroll sideways.
-class _BorderedTable extends StatelessWidget {
-  const _BorderedTable({super.key, required this.block, required this.strings});
-
-  final TableBlock block;
-  final AppStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    Widget cell(String text, {bool header = false, bool number = false}) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.sm,
-          ),
-          child: Text(
-            text,
-            textAlign: number ? TextAlign.end : TextAlign.start,
-            style: header ? theme.textTheme.labelLarge : theme.textTheme.bodyMedium,
-          ),
-        );
-
-    final numeric = [
-      for (var i = 0; i < block.columns.length; i++)
-        isNumericColumn(block.rows, i),
-    ];
-
-    return AppCard(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Table(
-          defaultColumnWidth: const IntrinsicColumnWidth(),
-          border: TableBorder.all(color: theme.colorScheme.outlineVariant),
-          children: [
-            TableRow(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-              ),
-              children: [
-                for (var i = 0; i < block.columns.length; i++)
-                  cell(strings.field(block.columns[i]), header: true, number: numeric[i]),
-              ],
-            ),
-            for (final row in block.rows)
-              TableRow(
-                children: [
-                  for (var i = 0; i < block.columns.length; i++)
-                    cell(
-                      reportCell(strings, block.columns[i], row[i]),
-                      number: numeric[i],
-                    ),
-                ],
-              ),
-          ],
-        ),
       ),
     );
   }

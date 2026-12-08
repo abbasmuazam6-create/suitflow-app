@@ -88,6 +88,18 @@ const _optionKeys = {'status', 'type', 'kind', 'payment_type', 'basis'};
 /// A value as it is shown in a table cell or figure.
 String reportCell(AppStrings strings, String key, Object? value) {
   if (value == null) return '';
+  if (value is Map) {
+    // A nested record (stock by status, items and value...) as one short line.
+    return value.entries.map((e) {
+      final inner = e.value;
+      final text = inner is Map
+          ? inner.entries
+              .map((i) => reportCell(strings, '${i.key}', i.value))
+              .join(' / ')
+          : reportCell(strings, '${e.key}', inner);
+      return '${strings.field('${e.key}')} $text';
+    }).join(', ');
+  }
   if (value is bool) return strings.word(value ? 'yes' : 'no');
   if (value is int && looksLikeMoney(key)) return formatAmount(value);
   if (value is String && _optionKeys.contains(key)) return strings.option(value);

@@ -42,16 +42,42 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a report shows figures and a bordered table', (tester) async {
+  testWidgets('a report shows figure cards and a chart, not a table', (
+    tester,
+  ) async {
     await openReport(
       tester,
       FakeResourceRepository(records: {'reports/sales': sales}),
       FakePdfOutput(),
     );
 
-    expect(find.byType(Table), findsOneWidget);
+    expect(find.byType(Table), findsNothing);
+    expect(find.byKey(const Key('report-figure-total')), findsOneWidget);
+    expect(find.byKey(const Key('report-tape')), findsOneWidget);
     expect(find.text('12,000'), findsOneWidget);
     expect(find.text('8,000'), findsOneWidget);
+  });
+
+  testWidgets('a list of names without dates is drawn as ranked bars', (
+    tester,
+  ) async {
+    await openReport(
+      tester,
+      FakeResourceRepository(
+        records: {
+          'reports/sales': {
+            'by_product': [
+              {'name': 'Wash and wear', 'suits': 4, 'amount': 18000},
+              {'name': 'Cotton', 'suits': 2, 'amount': 9000},
+            ],
+          },
+        },
+      ),
+      FakePdfOutput(),
+    );
+
+    expect(find.byKey(const Key('report-ranks')), findsOneWidget);
+    expect(find.text('18,000'), findsWidgets);
   });
 
   testWidgets('the date filter reloads the report for that range', (
