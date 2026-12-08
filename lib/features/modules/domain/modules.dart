@@ -40,7 +40,10 @@ abstract final class Modules {
         manageAny: const ['sales.create'],
         canEdit: false,
         autoUuid: true,
-        title: (i, s) => joinParts(['#${i['id']}', _name(i['customer'])]),
+        title: (i, s) => joinParts([
+          '#${i['id']}',
+          i['customer'] is Map ? _name(i['customer']) : s.word('walk_in'),
+        ]),
         subtitle: (i, s) => joinParts([
           text(i['sold_on']),
           money(i['total']),
@@ -48,7 +51,7 @@ abstract final class Modules {
         ]),
         fields: const [
           FieldSpec('customer_id',
-              type: FieldType.lookup, lookupPath: 'customers', required: true),
+              type: FieldType.lookup, lookupPath: 'customers', walkIn: true),
           FieldSpec('representative_id',
               type: FieldType.lookup,
               lookupPath: 'representatives',
@@ -58,7 +61,8 @@ abstract final class Modules {
               type: FieldType.choice,
               required: true,
               options: ['cash', 'credit'],
-              optionFeatures: {'credit': 'credit_sales'}),
+              optionFeatures: {'credit': 'credit_sales'},
+              optionNeeds: {'credit': 'customer_id'}),
           FieldSpec('paid',
               type: FieldType.money, visibleWhen: {'payment_type': 'credit'}),
           FieldSpec('discount',
@@ -103,7 +107,11 @@ abstract final class Modules {
             joinParts([text(i['received_on']), '#${i['customer_id']}']),
         fields: const [
           FieldSpec('customer_id',
-              type: FieldType.lookup, lookupPath: 'customers', required: true),
+              type: FieldType.lookup,
+              lookupPath: 'customers',
+              lookupQuery: {'owing': 1},
+              quickAdd: false,
+              required: true),
           FieldSpec('amount', type: FieldType.money, required: true),
           FieldSpec('received_on', type: _date, required: true, today: true),
           FieldSpec('note', type: FieldType.multiline),

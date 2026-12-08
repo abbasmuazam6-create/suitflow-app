@@ -417,4 +417,50 @@ void main() {
 
     expect(find.byKey(const Key('quick-add-customer_id')), findsNothing);
   });
+
+  testWidgets('a sale with no customer is walk-in and cash only', (tester) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(lists: customers),
+      permissions: const ['sales.view_own', 'sales.create', 'customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+
+    const note = 'Walk-in sales are cash only. Choose a customer for credit.';
+    expect(find.text(note), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('field-customer_id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bashir').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text(note), findsNothing);
+  });
+
+  testWidgets('recoveries offer only customers who owe', (tester) async {
+    final resources = FakeResourceRepository(lists: customers);
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const [
+        'recoveries.view_own',
+        'recoveries.create',
+        'customers.view',
+        'customers.manage',
+      ],
+    );
+    await tester.tap(find.byKey(const Key('section-recoveries')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+
+    expect(
+      resources.listQueries.any((q) => q['owing'] == 1),
+      isTrue,
+    );
+    expect(find.byKey(const Key('quick-add-customer_id')), findsNothing);
+  });
 }

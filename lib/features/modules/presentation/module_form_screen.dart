@@ -66,6 +66,35 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     }
   }
 
+  /// Whether an option's other field is filled in (credit needs a customer).
+  bool _optionReady(FieldSpec field, String option) {
+    final needs = field.optionNeeds[option];
+    return needs == null ||
+        FormBody.convert(_fieldFor(needs), _values[needs]) != null;
+  }
+
+  FieldSpec _fieldFor(String key) =>
+      widget.fields.firstWhere((f) => f.key == key);
+
+  /// Puts a choice back on its first offered option when the field it needed
+  /// was emptied (a walk-in sale cannot stay on credit).
+  void _settleChoices() {
+    for (final field in widget.fields) {
+      if (field.type != FieldType.choice || field.optionNeeds.isEmpty) continue;
+      final current = _values[field.key];
+      if (current != null && !_optionReady(field, '$current')) {
+        _values[field.key] = field.options.first;
+      }
+    }
+  }
+
+  void _setLookup(String key, Object? value) {
+    setState(() {
+      _values[key] = value;
+      _settleChoices();
+    });
+  }
+
   bool _visible(FieldSpec field) {
     final user = ref.read(authControllerProvider).value;
     if (user == null) return false;
@@ -171,7 +200,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                               if (_visible(field))
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: AppSpacing.sm,
+                                    vertical: AppSpacing.xs,
                                   ),
                                   child: _fieldWidget(strings, field),
                                 ),
@@ -193,12 +222,18 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                   constraints:
                       const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
                   child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: AppButton(
-                      key: const Key('form-save'),
-                      label: strings.word('save'),
-                      busy: _busy,
-                      onPressed: _save,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: AppButton(
+                        key: const Key('form-save'),
+                        label: strings.word('save'),
+                        busy: _busy,
+                        onPressed: _save,
+                      ),
                     ),
                   ),
                 ),
@@ -225,21 +260,39 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
         );
       case FieldType.choice:
         final user = ref.read(authControllerProvider).value;
-        final options = [
+        final allowed = [
           for (final option in field.options)
             if (user?.featureEnabled(field.optionFeatures[option]) ?? true)
               option,
         ];
+        final options = [
+          for (final option in allowed)
+            if (_optionReady(field, option)) option,
+        ];
         final current = _values[field.key];
-        return DropdownButtonFormField<String>(
-          key: Key('field-${field.key}'),
-          initialValue: options.contains(current) ? current as String? : null,
-          decoration: InputDecoration(labelText: label, errorText: error),
-          items: [
-            for (final option in options)
-              DropdownMenuItem(value: option, child: Text(strings.option(option))),
-          ],
-          onChanged: (value) => setState(() => _values[field.key] = value),
+        // A new key makes the dropdown start again when its choices change.
+        return KeyedSubtree(
+          key: ValueKey('${field.key}_${options.join(',')}_$current'),
+          child: DropdownButtonFormField<String>(
+            key: Key('field-${field.key}'),
+            initialValue: options.contains(current) ? current as String? : null,
+            decoration: InputDecoration(
+              labelText: label,
+              errorText: error,
+              helperText: options.length < allowed.length
+                  ? strings.word('walk_in_cash_only')
+                  : null,
+              helperMaxLines: 2,
+            ),
+            items: [
+              for (final option in options)
+                DropdownMenuItem(
+                  value: option,
+                  child: Text(strings.option(option)),
+                ),
+            ],
+            onChanged: (value) => setState(() => _values[field.key] = value),
+          ),
         );
       case FieldType.date:
         final text = '${_values[field.key] ?? ''}';
@@ -262,7 +315,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           label: label,
           error: error,
           value: _values[field.key],
-          onChanged: (value) => setState(() => _values[field.key] = value),
+          onChanged: (value) => _setLookup(field.key, value),
         );
       case FieldType.multiLookup:
         return _MultiLookupField(
@@ -335,7 +388,7 @@ Future<List<Map<String, dynamic>>> _loadChoices(
 ) async {
   final page = await ref.read(resourceRepositoryProvider).list(
     field.lookupPath!,
-    query: const {'per_page': 100},
+    query: {'per_page': 100, ...field.lookupQuery},
   );
   return page.items;
 }
@@ -374,7 +427,10 @@ Future<Set<int>> _quickAdd(
 bool _mayQuickAdd(WidgetRef ref, FieldSpec field) {
   final module = Modules.byPath(field.lookupPath);
   final user = ref.read(authControllerProvider).value;
-  return module != null && user != null && module.mayCreate(user);
+  return field.quickAdd &&
+      module != null &&
+      user != null &&
+      module.mayCreate(user);
 }
 
 class _LookupField extends ConsumerStatefulWidget {
@@ -437,6 +493,11 @@ class _LookupFieldState extends ConsumerState<_LookupField> {
                 (snapshot.hasError ? strings.genericError : null),
           ),
           items: [
+            if (widget.field.walkIn)
+              DropdownMenuItem<int>(
+                value: null,
+                child: Text(strings.word('walk_in')),
+              ),
             for (final item in items)
               if (item['id'] is int)
                 DropdownMenuItem(
@@ -460,6 +521,9 @@ class _LookupFieldState extends ConsumerState<_LookupField> {
               key: Key('quick-add-${widget.field.key}'),
               tooltip: strings.word('add_new'),
               icon: const Icon(Icons.add),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(AppSizes.buttonHeight),
+              ),
               onPressed: _add,
             ),
           ],

@@ -47,7 +47,8 @@ abstract final class AppTheme {
 
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final text = base.textTheme;
-    const buttonSize = Size.fromHeight(AppSizes.touchTarget);
+    const buttonSize = Size(AppSizes.buttonMinWidth, AppSizes.buttonHeight);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
 
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
@@ -90,6 +91,11 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        isDense: true,
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSizes.fieldPadding,
+        ),
         fillColor: isDark ? null : AppColors.lightCard,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -98,12 +104,16 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: buttonSize,
+          padding: buttonPadding,
+          textStyle: text.labelLarge,
           shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
+          padding: buttonPadding,
+          textStyle: text.labelLarge,
           shape: const StadiumBorder(),
         ),
       ),

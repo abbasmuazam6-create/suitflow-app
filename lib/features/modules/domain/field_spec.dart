@@ -47,7 +47,11 @@ class FieldSpec {
     this.required = false,
     this.options = const [],
     this.optionFeatures = const {},
+    this.optionNeeds = const {},
     this.lookupPath,
+    this.lookupQuery = const {},
+    this.walkIn = false,
+    this.quickAdd = true,
     this.lookupLabel = 'name',
     this.feature,
     this.permission,
@@ -68,7 +72,20 @@ class FieldSpec {
 
   /// An option that needs a business option on to be offered: `{'credit': 'credit_sales'}`.
   final Map<String, String> optionFeatures;
+
+  /// An option that needs another field filled in: `{'credit': 'customer_id'}`
+  /// offers credit only once a customer is chosen.
+  final Map<String, String> optionNeeds;
   final String? lookupPath;
+
+  /// Extra query for the lookup list: `{'owing': 1}` lists only customers who owe.
+  final Map<String, Object> lookupQuery;
+
+  /// The lookup may stay empty and then means a walk-in (no record chosen).
+  final bool walkIn;
+
+  /// Show the + button that adds a new record from inside the form.
+  final bool quickAdd;
   final String lookupLabel;
 
   /// Business option that must be on for the field to show.

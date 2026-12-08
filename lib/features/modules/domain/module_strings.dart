@@ -184,6 +184,10 @@ const _words = <String, List<String>>{
   'top_debtors': ['Biggest balances', 'سب سے بڑے بقایا'],
   'recent_sales': ['Recent sales', 'حالیہ فروخت'],
   'walk_in': ['Walk-in customer', 'عام گاہک'],
+  'walk_in_cash_only': [
+    'Walk-in sales are cash only. Choose a customer for credit.',
+    'عام گاہک کی فروخت صرف نقد ہے۔ ادھار کے لیے گاہک چنیں۔',
+  ],
   'quick_actions': ['Quick actions', 'فوری کام'],
   'modules': ['Modules', 'شعبے'],
   'dashboard_failed': ['The dashboard could not load.', 'ڈیش بورڈ لوڈ نہیں ہو سکا۔'],

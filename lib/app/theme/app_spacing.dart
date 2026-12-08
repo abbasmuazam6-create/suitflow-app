@@ -18,6 +18,11 @@ abstract final class AppRadii {
 abstract final class AppSizes {
   /// Minimum height of buttons and inputs: large enough for a thumb.
   static const double touchTarget = 52;
+
+  /// Buttons are compact: smaller than a field, still easy to tap.
+  static const double buttonHeight = 44;
+  static const double buttonMinWidth = 96;
+  static const double fieldPadding = 12;
   static const double iconBadge = 44;
   static const double spinner = 22;
   static const double stateIcon = 56;
