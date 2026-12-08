@@ -38,7 +38,16 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['sales.view_own', 'sales.view_all'],
         manageAny: const ['sales.create'],
-        canEdit: false,
+        editAny: const ['sales.return'],
+        canDelete: true,
+        impact: true,
+        editFields: const [
+          FieldSpec('customer_id',
+              type: FieldType.lookup, lookupPath: 'customers'),
+          FieldSpec('sold_on', type: _date, required: true),
+          FieldSpec('paid', type: FieldType.money),
+          FieldSpec('note', type: FieldType.multiline),
+        ],
         autoUuid: true,
         title: (i, s) => joinParts([
           '#${i['id']}',
@@ -284,7 +293,13 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['purchases.view'],
         manageAny: const ['purchases.create'],
-        canEdit: false,
+        canDelete: true,
+        impact: true,
+        editFields: const [
+          FieldSpec('reference'),
+          FieldSpec('purchased_on', type: _date, required: true),
+          FieldSpec('notes', type: FieldType.multiline),
+        ],
         title: (i, s) => joinParts([
           text(i['reference']).isEmpty ? '#${i['id']}' : text(i['reference']),
           _name(i['supplier']),
@@ -442,7 +457,12 @@ abstract final class Modules {
         feature: 'manufacturing',
         viewAny: const ['production.view', 'production.manage'],
         manageAny: const ['production.manage'],
-        canEdit: false,
+        canDelete: true,
+        impact: true,
+        editFields: const [
+          FieldSpec('started_on', type: _date, required: true),
+          FieldSpec('notes', type: FieldType.multiline),
+        ],
         title: (i, s) => joinParts([text(i['code']), _name(i['product'])]),
         subtitle: (i, s) =>
             joinParts([s.option(text(i['status'])), text(i['started_on'])]),
@@ -537,7 +557,12 @@ abstract final class Modules {
         area: DomainRole.stockAndAccounts,
         viewAny: const ['distribution.view'],
         manageAny: const ['distribution.issue'],
-        canEdit: false,
+        canDelete: true,
+        impact: true,
+        editFields: const [
+          FieldSpec('distributed_on', type: _date, required: true),
+          FieldSpec('note', type: FieldType.multiline),
+        ],
         title: (i, s) => joinParts([
           s.option(text(i['type'])),
           _name(i['representative']),

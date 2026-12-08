@@ -238,6 +238,16 @@ const _words = <String, List<String>>{
     'Delete this record? This cannot be undone.',
     'کیا یہ ریکارڈ حذف کریں؟ یہ واپس نہیں ہو سکتا۔',
   ],
+  'deleted': ['Deleted.', 'حذف ہو گیا۔'],
+  'delete_affects': [
+    'This will also change:',
+    'اس سے یہ بھی بدلے گا:',
+  ],
+  'cannot_delete': [
+    'This cannot be deleted yet:',
+    'اسے ابھی حذف نہیں کیا جا سکتا:',
+  ],
+  'close': ['Close', 'بند کریں'],
   'save': ['Save', 'محفوظ کریں'],
   'cancel': ['Cancel', 'منسوخ'],
   'search': ['Search', 'تلاش'],

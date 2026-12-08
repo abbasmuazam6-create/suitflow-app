@@ -124,7 +124,9 @@ class ApiResourceRepository implements ResourceRepository {
   Map<String, dynamic> _payload(Map<String, dynamic>? body) {
     if (body == null) return const {};
     final data = body['data'];
-    return data is Map<String, dynamic> ? data : body;
+    if (data is! Map<String, dynamic>) return body;
+    // An edit that changed other records says so in `effects`.
+    return body['effects'] is List ? {...data, 'effects': body['effects']} : data;
   }
 }
 

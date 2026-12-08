@@ -635,4 +635,85 @@ void main() {
 
     expect(find.byKey(const Key('detail-delete')), findsNothing);
   });
+
+  group('deleting records that move stock', () {
+    final purchases = {
+      'purchases': [
+        {'id': 1, 'reference': 'INV-9', 'supplier': {'id': 1, 'name': 'Noor'}, 'total': 12000, 'due': 0, 'purchased_on': '2026-12-01'},
+      ],
+    };
+
+    Future<FakeResourceRepository> openPurchase(
+      WidgetTester tester,
+      Map<String, dynamic> impact,
+    ) async {
+      final resources = FakeResourceRepository(
+        lists: purchases,
+        records: {
+          'purchases/1': {'id': 1, 'reference': 'INV-9', 'supplier': {'id': 1, 'name': 'Noor'}, 'total': 12000, 'due': 0, 'purchased_on': '2026-12-01'},
+          'purchases/1/impact': impact,
+        },
+      );
+      await openHome(
+        tester,
+        resources: resources,
+        permissions: const ['purchases.view', 'purchases.create'],
+      );
+      await tester.tap(find.byKey(const Key('section-purchases')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('row-1')));
+      await tester.pumpAndSettle();
+      return resources;
+    }
+
+    testWidgets('the dialog lists what will change before deleting', (tester) async {
+      final resources = await openPurchase(tester, {
+        'can_delete': true,
+        'blockers': <String>[],
+        'effects': ['2 suit(s) are removed from the warehouse.', 'Noor account goes down by 7,000.'],
+      });
+
+      await tester.tap(find.byKey(const Key('detail-delete')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('delete-effect')), findsNWidgets(2));
+      expect(find.textContaining('removed from the warehouse'), findsOneWidget);
+      expect(resources.sent, isEmpty);
+
+      await tester.tap(find.byKey(const Key('confirm-delete')));
+      await tester.pumpAndSettle();
+
+      expect(resources.sent.single.method, 'DELETE');
+      expect(resources.sent.single.path, 'purchases/1');
+      expect(find.byKey(const Key('effects-toast')), findsOneWidget);
+      expect(find.textContaining('account goes down'), findsOneWidget);
+    });
+
+    testWidgets('a blocked delete shows why and offers no delete button', (tester) async {
+      final resources = await openPurchase(tester, {
+        'can_delete': false,
+        'blockers': ['Suit SF000001 is no longer in the warehouse.'],
+        'effects': ['2 suit(s) are removed from the warehouse.'],
+      });
+
+      await tester.tap(find.byKey(const Key('detail-delete')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('delete-blocker')), findsOneWidget);
+      expect(find.byKey(const Key('confirm-delete')), findsNothing);
+      expect(resources.sent, isEmpty);
+    });
+
+    testWidgets('editing offers only the safe fields', (tester) async {
+      final resources = await openPurchase(tester, {'can_delete': true});
+
+      await tester.tap(find.byKey(const Key('detail-edit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('field-reference')), findsOneWidget);
+      expect(find.byKey(const Key('field-purchased_on')), findsOneWidget);
+      expect(find.byKey(const Key('field-supplier_id')), findsNothing);
+      expect(resources.sent, isEmpty);
+    });
+  });
 }

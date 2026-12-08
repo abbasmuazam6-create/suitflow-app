@@ -80,6 +80,7 @@ class ModuleConfig {
     this.canCreate = true,
     this.canEdit = true,
     this.canDelete = false,
+    this.impact = false,
     this.editAny,
     this.editFields,
     this.hasDetail = true,
@@ -106,6 +107,10 @@ class ModuleConfig {
   /// The API has `DELETE path/{id}` for this module (refused when the record
   /// is already used elsewhere).
   final bool canDelete;
+
+  /// The API has `GET path/{id}/impact`: what a delete would change (and what
+  /// blocks it). It is shown before the person confirms.
+  final bool impact;
 
   /// Permissions for edit and delete when they differ from [manageAny].
   final List<String>? editAny;

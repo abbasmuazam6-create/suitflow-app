@@ -69,39 +69,114 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
   Future<void> _printReceipt(ReceiptLayout layout) =>
       printSaleReceipt(ref, _item, layout);
 
-  /// Asks first, then deletes the record. The API refuses a record that is
-  /// already used elsewhere and says why; that message is shown as it is.
+  List<String> _lines(Object? value) =>
+      value is List ? [for (final line in value) '$line'] : const <String>[];
+
+  /// Shows what a change did to other records, so nobody is surprised.
+  void _toast(ScaffoldMessengerState messenger, String first, List<String> effects) {
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('effects-toast'),
+        duration: Duration(seconds: effects.isEmpty ? 4 : 10),
+        content: Text([first, ...effects.map((line) => '• $line')].join('\n')),
+      ),
+    );
+  }
+
+  /// Asks first, then deletes the record. A module with an impact preview
+  /// lists what the delete would change (or what blocks it) in the dialog; the
+  /// same list is shown again as a toast once it is done. The API refuses a
+  /// record that is still needed and says why.
   Future<void> _delete() async {
     final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repo = ref.read(resourceRepositoryProvider);
+    final path = '${widget.module.path}/${_item['id']}';
+    var effects = <String>[];
+    var blockers = <String>[];
+
+    if (widget.module.impact) {
+      try {
+        final report = await repo.get('$path/impact');
+        effects = _lines(report['effects']);
+        blockers = _lines(report['blockers']);
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        messenger.showSnackBar(SnackBar(content: Text(error.message)));
+        return;
+      }
+      if (!mounted) return;
+    }
+
+    final blocked = blockers.isNotEmpty;
+    final theme = Theme.of(context);
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(strings.word('delete')),
-        content: Text(strings.word('delete_confirm')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!blocked) Text(strings.word('delete_confirm')),
+              if (blocked) ...[
+                Text(
+                  strings.word('cannot_delete'),
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final line in blockers)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.xs),
+                    child: Text('• $line', key: const Key('delete-blocker')),
+                  ),
+              ] else if (effects.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  strings.word('delete_affects'),
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final line in effects)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.xs),
+                    child: Text('• $line', key: const Key('delete-effect')),
+                  ),
+              ],
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(strings.word('cancel')),
+            child: Text(strings.word(blocked ? 'close' : 'cancel')),
           ),
-          FilledButton(
-            key: const Key('confirm-delete'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(strings.word('delete')),
-          ),
+          if (!blocked)
+            FilledButton(
+              key: const Key('confirm-delete'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(strings.word('delete')),
+            ),
         ],
       ),
     );
     if (sure != true || !mounted) return;
     try {
-      await ref
-          .read(resourceRepositoryProvider)
-          .send('DELETE', '${widget.module.path}/${_item['id']}', const {});
+      final result = await repo.send('DELETE', path, const {});
       if (!mounted) return;
+      final done = _lines(result['effects']);
+      _toast(messenger, strings.word('deleted'), done.isEmpty ? effects : done);
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.errors.isNotEmpty ? error.errors.values.first.first : error.message)));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(error.errors.isNotEmpty
+              ? error.errors.values.first.join('\n')
+              : error.message),
+        ),
+      );
     }
   }
 
@@ -278,9 +353,15 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                     title: strings.word('edit'),
                     fields: module.editFields ?? module.fields,
                     initial: _initialValues(),
-                    submit: (repo, body) => repo
-                        .send('PUT', '${module.path}/${_item['id']}', body)
-                        .then((_) {}),
+                    submit: (repo, body) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final result = await repo.send(
+                          'PUT', '${module.path}/${_item['id']}', body);
+                      final effects = _lines(result['effects']);
+                      if (effects.isNotEmpty) {
+                        _toast(messenger, strings.word('saved'), effects);
+                      }
+                    },
                   ),
                 ),
               ),

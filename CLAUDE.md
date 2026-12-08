@@ -171,3 +171,19 @@ from the start or later, and credit sales / returns / stock write-offs.
   optionally `editAny` and `editFields` (a recovery or settlement edit form omits
   the customer or representative). The detail page shows edit and delete by
   permission; delete asks first and shows the API's reason when a record is in use.
+
+## Undoing stock-moving records (done)
+
+- Sales, purchases, distributions and production batches set `canDelete`,
+  `impact` and `editFields` in `modules.dart`. Before deleting, the detail page
+  asks `GET path/{id}/impact` and lists the effects (stock, balances, payments)
+  in the confirm dialog; if the API reports blockers (a suit already sold or
+  issued, fabric already used) the dialog shows them and offers no delete button.
+- After a delete or an edit, the effects the API returns are shown in a toast
+  (`effects-toast`). `ApiResourceRepository` keeps a response's `effects` next
+  to its `data`.
+- Edit forms only offer fields that move nothing (a sale's customer, date, paid
+  on credit sales and note; a purchase's reference, date and notes; a
+  distribution's date and note; a batch's start date and notes). To change
+  suits or quantities, delete and record again.
+
