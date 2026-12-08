@@ -111,6 +111,23 @@ The UI, theme and styling are a first-class part of the build, not an afterthoug
 - A Scaffold's `bottomNavigationBar` must not use a plain `Center` (it fills the
   height); use `heightFactor: 1`.
 
+## Filters, reports, receipts, sign-in and limits (done)
+
+- Lists: a module sets `dateFilter` and `quickFilters` in `modules.dart`;
+  `FilterBar` (today, this week, this month, picked range, choices, All) sends
+  `from`, `to` and the choice as query parameters. Reports with dates pass the
+  same range.
+- Reports: `buildReportBlocks` turns any report JSON into figures and tables,
+  shown with every cell bordered and printed with `buildReportPdf` (bordered
+  tables, shaded header, page numbers). New report fields need no new screen.
+- Receipts: the `sale_receipts` option (super admin switch) shows a print button
+  on a sale; `buildReceiptPdf` makes an 80 mm roll receipt. PDFs are Latin only,
+  so Urdu names print as `?`.
+- Sign-in: gradient top, logo (`assets/icon/suitflow_icon.png`), one entrance
+  animation and a shake on error. No looping animation, so tests settle.
+- Input limits live in `FieldLimits` (digits only for money, 13 digits, three
+  decimals, text 255, notes 1000). Forms are one card with a pinned save button.
+
 ## Quality
 
 - Run `flutter analyze --no-fatal-infos` and `flutter test` before committing.
