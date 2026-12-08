@@ -129,6 +129,9 @@ class ApiResourceRepository implements ResourceRepository {
   final Dio _dio;
 
   @override
+  void clearCache() {}
+
+  @override
   Future<PagedResult> list(
     String path, {
     Map<String, dynamic> query = const {},
