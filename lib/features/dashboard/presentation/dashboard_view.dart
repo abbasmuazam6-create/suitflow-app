@@ -382,6 +382,14 @@ class DashboardView extends StatelessWidget {
                 tickColor: AppColors.onHeaderMuted,
                 labelColor: AppColors.onHeaderMuted,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${strings.word('week_total')}  ${formatAmount(week.fold<int>(0, (sum, day) => sum + _int(day['total'])))}',
+                key: const Key('hero-week-total'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.onHeaderMuted,
+                ),
+              ),
             ],
           ],
         ),

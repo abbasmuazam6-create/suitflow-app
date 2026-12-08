@@ -163,6 +163,7 @@ const _words = <String, List<String>>{
   'scanned': ['codes', 'کوڈ'],
   'clear_all': ['Clear all', 'سب ہٹائیں'],
   'torch': ['Torch', 'ٹارچ'],
+  'week_total': ['Last 7 days', 'پچھلے 7 دن'],
   'overview': ['Overview', 'جائزہ'],
   'sales_today': ['Sales today', 'آج کی فروخت'],
   'sales_month': ['Sales this month', 'اس ماہ کی فروخت'],

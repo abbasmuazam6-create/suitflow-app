@@ -7,8 +7,10 @@ import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/field_spec.dart';
+import '../domain/field_limits.dart';
 import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
 import '../domain/modules.dart';
@@ -139,41 +141,70 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
-        child: Align(
-          alignment: AlignmentDirectional.topCenter,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              children: [
-                if (_message != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(
-                      _message!,
-                      key: const Key('form-error'),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
+        child: Column(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.topCenter,
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    children: [
+                      if (_message != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: Text(
+                            _message!,
+                            key: const Key('form-error'),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final field in widget.fields)
+                              if (_visible(field))
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: AppSpacing.sm,
+                                  ),
+                                  child: _fieldWidget(strings, field),
+                                ),
+                          ],
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // The save button stays in reach however long the form is.
+            Material(
+              elevation: 8,
+              color: theme.colorScheme.surfaceContainer,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: AppButton(
+                      key: const Key('form-save'),
+                      label: strings.word('save'),
+                      busy: _busy,
+                      onPressed: _save,
                     ),
                   ),
-                for (final field in widget.fields)
-                  if (_visible(field))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: _fieldWidget(strings, field),
-                    ),
-                const SizedBox(height: AppSpacing.sm),
-                AppButton(
-                  key: const Key('form-save'),
-                  label: strings.word('save'),
-                  busy: _busy,
-                  onPressed: _save,
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -273,6 +304,10 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           keyboardType: numeric
               ? const TextInputType.numberWithOptions(decimal: true)
               : (lines ? TextInputType.multiline : TextInputType.text),
+          inputFormatters: FieldLimits.forType(
+            field.type,
+            secret: field.secret || field.key == 'password',
+          ),
           decoration: InputDecoration(labelText: label, errorText: error),
           onChanged: (text) => _values[field.key] = text,
         );
