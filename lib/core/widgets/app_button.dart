@@ -10,6 +10,7 @@ class AppButton extends StatelessWidget {
     required this.onPressed,
     this.busy = false,
     this.quiet = false,
+    this.large = false,
   });
 
   final String label;
@@ -18,6 +19,9 @@ class AppButton extends StatelessWidget {
 
   /// A secondary action, drawn as an outline.
   final bool quiet;
+
+  /// The main button of a screen: full width and taller than the others.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +34,16 @@ class AppButton extends StatelessWidget {
         : Text(label);
     final action = busy ? null : onPressed;
 
+    final style = large
+        ? ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(
+              Size.fromHeight(AppSizes.touchTarget),
+            ),
+          )
+        : null;
+
     return quiet
-        ? OutlinedButton(onPressed: action, child: child)
-        : FilledButton(onPressed: action, child: child);
+        ? OutlinedButton(style: style, onPressed: action, child: child)
+        : FilledButton(style: style, onPressed: action, child: child);
   }
 }

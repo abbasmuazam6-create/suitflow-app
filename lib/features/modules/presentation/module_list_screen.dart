@@ -6,6 +6,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/data/resource_repository.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/date_ranges.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_list_tile.dart';
 import '../../../core/widgets/filter_bar.dart';
@@ -44,6 +45,8 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
   bool _selecting = false;
   bool _busy = false;
   final Set<int> _selected = {};
+  Map<String, int> _counts = {};
+  int _countRun = 0;
 
   @override
   void initState() {
@@ -75,6 +78,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
             page: page,
           );
       if (!mounted) return;
+      if (!more) _loadCounts(result.total);
       setState(() {
         if (!more) _items.clear();
         _items.addAll(result.items);
@@ -91,6 +95,66 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
         _loadingMore = false;
       });
     }
+  }
+
+  /// Fills the badge on every filter chip: how many records it would show,
+  /// given the other filters in use. Failures only leave the badge out.
+  Future<void> _loadCounts(int? currentTotal) async {
+    final module = widget.module;
+    if (!module.dateFilter && module.quickFilters.isEmpty) return;
+    final run = ++_countRun;
+    final repo = ref.read(resourceRepositoryProvider);
+
+    Map<String, dynamic> query({
+      DateSpan? span,
+      bool dates = true,
+      Map<String, String>? choices,
+    }) {
+      final useFrom = span?.from ?? (dates ? _from : null);
+      final useTo = span?.to ?? (dates ? _to : null);
+      return {
+        if (_query.isNotEmpty) 'q': _query,
+        if (useFrom != null && useTo != null) ...{
+          'from': isoDate(useFrom),
+          'to': isoDate(useTo),
+        },
+        ...(choices ?? _choices),
+        'per_page': 1,
+      };
+    }
+
+    final wanted = <String, Map<String, dynamic>>{
+      'all': query(dates: false, choices: const {}),
+      if (module.dateFilter) ...{
+        'today': query(span: DateRanges.today()),
+        'this_week': query(span: DateRanges.thisWeek()),
+        'this_month': query(span: DateRanges.thisMonth()),
+      },
+      for (final filter in module.quickFilters)
+        for (final value in filter.options.keys)
+          '${filter.param}-$value': query(
+            choices: {..._choices, filter.param: value},
+          ),
+    };
+
+    final counts = <String, int>{};
+    await Future.wait([
+      for (final entry in wanted.entries)
+        () async {
+          try {
+            final page = await repo.list(module.path, query: entry.value);
+            if (page.total != null) counts[entry.key] = page.total!;
+          } on ApiException {
+            // No badge for this chip.
+          }
+        }(),
+    ]);
+
+    if (!mounted || run != _countRun) return;
+    if (_from != null && _to != null && currentTotal != null) {
+      counts['pick'] = currentTotal;
+    }
+    setState(() => _counts = counts);
   }
 
   /// Suit labels can be printed when the business uses barcode labels.
@@ -257,6 +321,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                         ),
                     ],
                     selected: _choices,
+                    counts: _counts,
                     onClear: () {
                       _from = null;
                       _to = null;

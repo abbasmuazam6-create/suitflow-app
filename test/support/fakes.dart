@@ -104,6 +104,7 @@ class FakeResourceRepository implements ResourceRepository {
     this.records = const {},
     this.error,
     this.onSend,
+    this.counts = const {},
   });
 
   /// Called after a successful [send], so a test can add the new record.
@@ -117,6 +118,12 @@ class FakeResourceRepository implements ResourceRepository {
 
   /// How many times a list was loaded.
   int listCalls = 0;
+
+  /// What the API answers when only a count is asked, per path.
+  final Map<String, int> counts;
+
+  /// The query of every count-only request (filter badges), in order.
+  final List<Map<String, dynamic>> countQueries = [];
 
   /// The query of every list call, in order.
   final List<Map<String, dynamic>> listQueries = [];
@@ -139,12 +146,24 @@ class FakeResourceRepository implements ResourceRepository {
     Map<String, dynamic> query = const {},
     int page = 1,
   }) async {
+    // A one-row request only asks how many records match (filter badges).
+    if (query['per_page'] == 1) {
+      countQueries.add(query);
+      final all = lists[path] ?? const [];
+      return PagedResult(
+        items: all.take(1).toList(),
+        currentPage: 1,
+        lastPage: all.length,
+        total: counts[path] ?? all.length,
+      );
+    }
     listCalls++;
     listQueries.add(query);
     return PagedResult(
       items: lists[path] ?? const [],
       currentPage: 1,
       lastPage: 1,
+      total: (lists[path] ?? const []).length,
     );
   }
 

@@ -28,6 +28,7 @@ class FilterBar extends StatelessWidget {
     this.selected = const {},
     this.onChoice,
     this.onClear,
+    this.counts = const {},
   });
 
   /// Turns a word key into the text in the current language.
@@ -43,6 +44,11 @@ class FilterBar extends StatelessWidget {
   /// Clears everything at once (the All chip). Without it, the dates and each
   /// choice are cleared one by one.
   final VoidCallback? onClear;
+
+  /// How many records each chip would show, by chip id (`all`, `today`,
+  /// `this_week`, `this_month`, `pick`, `<param>-<value>`). A chip without an
+  /// entry shows no badge.
+  final Map<String, int> counts;
 
   bool get _hasDates => from != null && to != null;
   bool get _any => _hasDates || selected.isNotEmpty;
@@ -75,13 +81,27 @@ class FilterBar extends StatelessWidget {
       required bool selected,
       required VoidCallback onTap,
       IconData? icon,
+      int? count,
     }) =>
         Padding(
           padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
           child: ChoiceChip(
             key: key,
             avatar: icon == null ? null : Icon(icon, size: AppSizes.statIcon),
-            label: Text(label),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label),
+                if (count != null) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  _CountBadge(
+                    key: Key('${(key as ValueKey<String>).value}-count'),
+                    count: count,
+                    selected: selected,
+                  ),
+                ],
+              ],
+            ),
             selected: selected,
             showCheckmark: false,
             onSelected: (_) => onTap(),
@@ -98,6 +118,7 @@ class FilterBar extends StatelessWidget {
           chip(
             key: const Key('filter-all'),
             label: word('filter_all'),
+            count: counts['all'],
             selected: !_any,
             onTap: () {
               if (onClear != null) {
@@ -115,12 +136,14 @@ class FilterBar extends StatelessWidget {
               chip(
                 key: Key('filter-$id'),
                 label: word(id),
+                count: counts[id],
                 selected: span == range,
                 onTap: () => onDates?.call(range.from, range.to),
               ),
             chip(
               key: const Key('filter-pick'),
               icon: Icons.date_range,
+              count: _hasDates && !onPreset ? counts['pick'] : null,
               label: _hasDates && !onPreset
                   ? '${isoDate(from!)} - ${isoDate(to!)}'
                   : word('pick_dates'),
@@ -133,6 +156,7 @@ class FilterBar extends StatelessWidget {
               chip(
                 key: Key('filter-${group.param}-${entry.key}'),
                 label: word(entry.value),
+                count: counts['${group.param}-${entry.key}'],
                 selected: selected[group.param] == entry.key,
                 onTap: () => onChoice?.call(
                   group.param,
@@ -141,6 +165,37 @@ class FilterBar extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The small number on a chip: how many records it would show.
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({super.key, required this.count, required this.selected});
+
+  final int count;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs / 2,
+      ),
+      decoration: BoxDecoration(
+        color: selected ? scheme.primary : scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        formatAmount(count),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
       ),
     );
   }

@@ -12,11 +12,15 @@ class PagedResult {
     required this.items,
     required this.currentPage,
     required this.lastPage,
+    this.total,
   });
 
   final List<Map<String, dynamic>> items;
   final int currentPage;
   final int lastPage;
+
+  /// How many records match in all (every page), when the API says.
+  final int? total;
 
   bool get hasMore => currentPage < lastPage;
 }
@@ -72,6 +76,7 @@ class ApiResourceRepository implements ResourceRepository {
             : const [],
         currentPage: meta is Map ? (meta['current_page'] as int? ?? page) : page,
         lastPage: meta is Map ? (meta['last_page'] as int? ?? page) : page,
+        total: meta is Map ? meta['total'] as int? : null,
       );
     } on DioException catch (error) {
       throw ApiException.fromDio(error);

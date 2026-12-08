@@ -463,4 +463,37 @@ void main() {
     );
     expect(find.byKey(const Key('quick-add-customer_id')), findsNothing);
   });
+
+  testWidgets('every filter chip shows how many records it would list', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository(
+      lists: {
+        'sales': [
+          {'id': 1, 'customer': {'name': 'Bashir'}, 'total': 100, 'sold_on': '2026-12-01'},
+        ],
+      },
+      counts: {'sales': 7},
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['sales.view_all'],
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('filter-all-count')), findsOneWidget);
+    expect(find.byKey(const Key('filter-today-count')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('filter-payment_type-cash')));
+    expect(
+      find.byKey(const Key('filter-payment_type-cash-count')),
+      findsOneWidget,
+    );
+    expect(find.text('7'), findsWidgets);
+    expect(
+      resources.countQueries.any((q) => q['payment_type'] == 'credit'),
+      isTrue,
+    );
+  });
 }
