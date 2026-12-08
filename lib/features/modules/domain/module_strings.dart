@@ -201,6 +201,7 @@ const _words = <String, List<String>>{
   'refresh': ['Refresh', 'تازہ کریں'],
   'pdf': ['PDF', 'پی ڈی ایف'],
   'print_labels': ['Print labels', 'لیبل پرنٹ کریں'],
+  'print_receipt': ['Print receipt', 'رسید پرنٹ کریں'],
   'print_label': ['Print label', 'لیبل پرنٹ کریں'],
   'select': ['Select', 'منتخب کریں'],
   'select_all': ['Select all', 'سب منتخب کریں'],

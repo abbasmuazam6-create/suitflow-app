@@ -320,6 +320,7 @@ void main() {
     final today = resources.listQueries.last;
     expect(today['from'], today['to']);
 
+    await tester.ensureVisible(find.byKey(const Key('filter-payment_type-cash')));
     await tester.tap(find.byKey(const Key('filter-payment_type-cash')));
     await tester.pumpAndSettle();
     expect(resources.listQueries.last['payment_type'], 'cash');

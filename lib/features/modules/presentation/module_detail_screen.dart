@@ -12,6 +12,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
 import 'data_view.dart';
+import '../../../core/pdf/pdf_output.dart';
+import '../../../core/pdf/receipt_pdf.dart';
 import 'label_printing.dart';
 import 'ledger_screen.dart';
 import 'module_form_screen.dart';
@@ -62,6 +64,39 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
         _loading = false;
       });
     }
+  }
+
+  /// Builds the receipt from the sale as loaded and opens the print sheet.
+  Future<void> _printReceipt() async {
+    final sale = _item;
+    final grouped = <String, ReceiptLine>{};
+    for (final line in (sale['items'] as List? ?? const [])) {
+      if (line is! Map) continue;
+      final name = '${line['product'] ?? line['barcode'] ?? ''}';
+      final price = (line['price'] as num?)?.toInt() ?? 0;
+      final key = '$name|$price';
+      final old = grouped[key];
+      grouped[key] = ReceiptLine(
+        name: name,
+        quantity: (old?.quantity ?? 0) + 1,
+        unitPrice: price,
+      );
+    }
+    final customer = sale['customer'];
+    final data = ReceiptData(
+      business: ref.read(authControllerProvider).value?.businessName ?? '',
+      number: '${sale['id']}',
+      date: '${sale['sold_on'] ?? ''}',
+      customer: customer is Map ? '${customer['name'] ?? ''}' : null,
+      lines: grouped.values.toList(),
+      subtotal: (sale['subtotal'] as num?)?.toInt() ?? 0,
+      discount: (sale['discount'] as num?)?.toInt() ?? 0,
+      total: (sale['total'] as num?)?.toInt() ?? 0,
+      paid: (sale['paid'] as num?)?.toInt() ?? 0,
+      note: sale['note'] as String?,
+    );
+    final bytes = await buildReceiptPdf(data);
+    await ref.read(pdfOutputProvider).show(bytes, 'receipt-${sale['id']}.pdf');
   }
 
   Future<void> _openForm(ModuleFormScreen screen) async {
@@ -199,6 +234,15 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                     );
                   }
                 },
+              ),
+            if (user != null &&
+                module.id == 'sales' &&
+                user.featureEnabled('sale_receipts'))
+              IconButton(
+                key: const Key('detail-receipt'),
+                tooltip: strings.word('print_receipt'),
+                icon: const Icon(Icons.receipt_long_outlined),
+                onPressed: _printReceipt,
               ),
             if (user != null && module.mayEdit(user))
               IconButton(

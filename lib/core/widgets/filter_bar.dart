@@ -85,10 +85,11 @@ class FilterBar extends StatelessWidget {
 
     return SizedBox(
       height: AppSizes.filterBarHeight,
-      child: ListView(
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        children: [
+        child: Row(
+          children: [
           chip(
             key: const Key('filter-all'),
             label: word('filter_all'),
@@ -129,7 +130,8 @@ class FilterBar extends StatelessWidget {
                   selected[group.param] == entry.key ? null : entry.key,
                 ),
               ),
-        ],
+          ],
+        ),
       ),
     );
   }
