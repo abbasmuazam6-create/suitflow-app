@@ -11,7 +11,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
-import 'data_view.dart';
+import 'record_view.dart';
 import '../../../core/pdf/receipt_pdf.dart';
 import 'label_printing.dart';
 import 'ledger_screen.dart';
@@ -162,7 +162,6 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
     final strings = AppStrings.of(context);
     final user = ref.watch(authControllerProvider).value;
     final module = widget.module;
-    final theme = Theme.of(context);
 
     final actions = user == null
         ? const <ModuleAction>[]
@@ -264,24 +263,19 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppSpacing.md),
                           children: [
-                            Text(
-                              module.subtitle(_item, strings),
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            DataView(data: _item),
-                            if (actions.isNotEmpty) ...[
-                              const SizedBox(height: AppSpacing.lg),
-                              for (final action in actions) ...[
-                                AppButton(
-                                  key: Key('action-${action.id}'),
-                                  label: strings.actionLabel(action.id),
-                                  quiet: true,
-                                  onPressed: () => _run(action),
-                                ),
-                                const SizedBox(height: AppSpacing.sm),
+                            RecordView(
+                              module: module,
+                              item: _item,
+                              actions: [
+                                for (final action in actions)
+                                  AppButton(
+                                    key: Key('action-${action.id}'),
+                                    label: strings.actionLabel(action.id),
+                                    quiet: true,
+                                    onPressed: () => _run(action),
+                                  ),
                               ],
-                            ],
+                            ),
                           ],
                         ),
                         ),

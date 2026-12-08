@@ -111,6 +111,9 @@ class DataView extends StatelessWidget {
     return Text(_scalar(AppStrings.of(context), '', item));
   }
 
+  static String format(AppStrings strings, String key, Object? value) =>
+      const DataView(data: null)._scalar(strings, key, value);
+
   String _scalar(AppStrings strings, String key, Object? value) {
     if (value is bool) return strings.word(value ? 'yes' : 'no');
     if (value is int && looksLikeMoney(key)) return formatAmount(value);

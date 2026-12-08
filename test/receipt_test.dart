@@ -80,6 +80,18 @@ void main() {
     expect(ascii.decode(pdf.shown.single.bytes.sublist(0, 4)), '%PDF');
   });
 
+  testWidgets('a sale detail shows figures, the customer and each suit', (
+    tester,
+  ) async {
+    await openSale(tester, FakePdfOutput());
+
+    expect(find.byKey(const Key('figure-total')), findsOneWidget);
+    expect(find.byKey(const Key('figure-paid')), findsOneWidget);
+    expect(find.byKey(const Key('figure-due')), findsOneWidget);
+    expect(find.text('Wash and wear'), findsNWidgets(2));
+    expect(find.text('Bashir'), findsWidgets);
+  });
+
   testWidgets('the receipt button is hidden when the option is off', (
     tester,
   ) async {
