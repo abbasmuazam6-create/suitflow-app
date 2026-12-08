@@ -11,6 +11,11 @@ Future<void> pumpApp(
   FakeAuthRepository repository,
   FakeTokenStorage tokens,
 ) async {
+  // The sign-in page is taller than the default test screen: use a phone-like
+  // tall one so every field and the button are in view.
+  tester.view.physicalSize = const Size(800, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: fakeOverrides(repository, tokens),

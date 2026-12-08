@@ -511,4 +511,47 @@ void main() {
     expect(find.byKey(const Key('form-save')), findsOneWidget);
     expect(find.byKey(const Key('form-save-print')), findsNothing);
   });
+
+  testWidgets('settling up shows what the representative collected and earned', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository(
+      lists: {
+        'representatives': [
+          {'id': 3, 'name': 'Ali'},
+        ],
+      },
+      records: {
+        'representatives/3/account': {
+          'collected': {'total': 120000},
+          'handed_over': 90000,
+          'commission': {'earned': 5000, 'paid': 3000, 'due': 2000},
+          'balance': 27000,
+        },
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['accounts.view', 'accounts.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-accounts')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-settlements')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('module-add')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('form-summary')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('field-representative_id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ali').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('form-summary')), findsOneWidget);
+    expect(find.text('120,000'), findsOneWidget);
+    expect(find.text('5,000'), findsOneWidget);
+    expect(find.text('2,000'), findsOneWidget);
+    expect(find.text('27,000'), findsOneWidget);
+  });
 }

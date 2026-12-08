@@ -148,7 +148,15 @@ class HomeScreen extends ConsumerWidget {
                         spacing: AppSpacing.sm,
                         children: [
                           for (final role in user.roles)
-                            Chip(label: Text(role)),
+                            Chip(
+                              label: Text(role),
+                              backgroundColor: AppColors.onHeader,
+                              side: BorderSide.none,
+                              labelStyle: theme.textTheme.labelMedium?.copyWith(
+                                color: AppColors.midnight,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                         ],
                       ),
                     ],

@@ -51,6 +51,8 @@ class FieldSpec {
     this.lookupPath,
     this.lookupQuery = const {},
     this.walkIn = false,
+    this.summaryPath,
+    this.summaryKeys = const {},
     this.quickAdd = true,
     this.lookupLabel = 'name',
     this.feature,
@@ -80,6 +82,13 @@ class FieldSpec {
 
   /// Extra query for the lookup list: `{'owing': 1}` lists only customers who owe.
   final Map<String, Object> lookupQuery;
+
+  /// After a record is picked, load this path (`{id}` is replaced by the
+  /// picked id) and show [summaryKeys] as a quick reminder under the field.
+  final String? summaryPath;
+
+  /// Word key to dotted path in the response: `{'balance': 'balance'}`.
+  final Map<String, String> summaryKeys;
 
   /// The lookup may stay empty and then means a walk-in (no record chosen).
   final bool walkIn;

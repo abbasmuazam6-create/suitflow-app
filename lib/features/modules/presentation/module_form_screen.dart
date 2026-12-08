@@ -399,13 +399,27 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           ),
         );
       case FieldType.lookup:
-        return _LookupField(
+        final picked = _values[field.key];
+        final lookup = _LookupField(
           key: Key('field-${field.key}'),
           field: field,
           label: label,
           error: error,
-          value: _values[field.key],
+          value: picked,
           onChanged: (value) => _setLookup(field.key, value),
+        );
+        if (field.summaryPath == null || picked is! int) return lookup;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            lookup,
+            const SizedBox(height: AppSpacing.sm),
+            _SummaryCard(
+              key: ValueKey('summary-${field.key}-$picked'),
+              path: field.summaryPath!.replaceFirst('{id}', '$picked'),
+              keys: field.summaryKeys,
+            ),
+          ],
         );
       case FieldType.multiLookup:
         return _MultiLookupField(
@@ -722,6 +736,104 @@ class _MultiLookupFieldState extends ConsumerState<_MultiLookupField> {
                 ),
               ),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// A quick reminder under a picked record: a few figures loaded from the API
+/// (what a representative collected and earned, for instance). It stays out of
+/// the way: while loading, or when the person may not see the figures, nothing
+/// is drawn.
+class _SummaryCard extends ConsumerStatefulWidget {
+  const _SummaryCard({super.key, required this.path, required this.keys});
+
+  final String path;
+  final Map<String, String> keys;
+
+  @override
+  ConsumerState<_SummaryCard> createState() => _SummaryCardState();
+}
+
+class _SummaryCardState extends ConsumerState<_SummaryCard> {
+  late final Future<Map<String, dynamic>?> _data = _load();
+
+  Future<Map<String, dynamic>?> _load() async {
+    try {
+      return await ref.read(resourceRepositoryProvider).get(widget.path);
+    } on ApiException {
+      return null;
+    }
+  }
+
+  Object? _dig(Map<String, dynamic> data, String path) {
+    Object? current = data;
+    for (final part in path.split('.')) {
+      if (current is Map) {
+        current = current[part];
+      } else {
+        return null;
+      }
+    }
+    return current;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _data,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        if (data == null || data.isEmpty) return const SizedBox.shrink();
+        final rows = [
+          for (final entry in widget.keys.entries)
+            if (_dig(data, entry.value) is num) (entry.key, _dig(data, entry.value) as num),
+        ];
+        if (rows.isEmpty) return const SizedBox.shrink();
+
+        return Container(
+          key: const Key('form-summary'),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.word('account_summary'),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              for (final (key, value) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          strings.field(key),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                      Text(
+                        formatAmount(value),
+                        key: Key('summary-$key'),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );

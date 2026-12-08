@@ -181,121 +181,151 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         child: SizedBox(width: size, height: size),
       );
 
+  /// The dark gradient band with the logo and the app name. The name sits
+  /// inside it, so it is always drawn on the dark colour, whatever the screen
+  /// height, status bar or text size.
+  Widget _header(AppStrings strings, ThemeData theme) {
+    const corners = BorderRadiusDirectional.vertical(
+      bottom: Radius.circular(AppRadii.xl),
+    );
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: AppColors.headerGradient,
+        borderRadius: corners,
+      ),
+      child: ClipRRect(
+        borderRadius: corners,
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              top: -AppSizes.loginDecorLarge / 3,
+              end: -AppSizes.loginDecorLarge / 3,
+              child: _decor(
+                AppSizes.loginDecorLarge,
+                AppColors.amber.withValues(alpha: 0.10),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: AppSpacing.xl,
+              start: -AppSizes.loginDecorSmall / 3,
+              child: _decor(
+                AppSizes.loginDecorSmall,
+                AppColors.rose.withValues(alpha: 0.14),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.xl + AppSpacing.lg,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Theme(
+                            data: AppTheme.onHeader(theme),
+                            child: const LanguageButton(),
+                          ),
+                        ),
+                        Center(child: _logo()),
+                        const SizedBox(height: AppSpacing.md),
+                        _reveal(
+                          begin: 0.3,
+                          end: 0.7,
+                          child: Column(
+                            children: [
+                              Text(
+                                strings.appName,
+                                key: const Key('login-app-name'),
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  color: AppColors.onHeader,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                strings.tagline,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.onHeaderMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // Gradient top with two soft shapes for depth.
-          PositionedDirectional(
-            top: 0,
-            start: 0,
-            end: 0,
-            height: AppSizes.loginHeaderHeight,
-            child: ClipRect(
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: AppColors.headerGradient,
-                  borderRadius: BorderRadiusDirectional.vertical(
-                    bottom: Radius.circular(AppRadii.xl),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(strings, theme),
+            Center(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    0,
+                    AppSpacing.md,
+                    AppSpacing.lg,
                   ),
-                ),
-                child: Stack(
-                  children: [
-                    PositionedDirectional(
-                      top: -AppSizes.loginDecorLarge / 3,
-                      end: -AppSizes.loginDecorLarge / 3,
-                      child: _decor(
-                        AppSizes.loginDecorLarge,
-                        AppColors.amber.withValues(alpha: 0.10),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      bottom: AppSpacing.xl,
-                      start: -AppSizes.loginDecorSmall / 3,
-                      child: _decor(
-                        AppSizes.loginDecorSmall,
-                        AppColors.rose.withValues(alpha: 0.14),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Theme(
-                          data: AppTheme.onHeader(theme),
-                          child: const LanguageButton(),
-                        ),
-                      ),
-                      Center(child: _logo()),
-                      const SizedBox(height: AppSpacing.md),
-                      _reveal(
-                        begin: 0.3,
-                        end: 0.7,
-                        child: Column(
-                          children: [
-                            Text(
-                              strings.appName,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                color: AppColors.onHeader,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              strings.tagline,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: AppColors.onHeaderMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      _reveal(
-                        begin: 0.5,
-                        end: 1,
-                        rise: AppSizes.loginRise,
-                        child: AnimatedBuilder(
-                          animation: _shake,
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(
-                              math.sin(_shake.value * math.pi * 5) *
-                                  (1 - _shake.value) *
-                                  AppSizes.shakeReach,
-                              0,
-                            ),
-                            child: child,
+                  // The card overlaps the bottom edge of the band.
+                  child: Transform.translate(
+                    offset: const Offset(0, -AppSpacing.lg),
+                    child: _reveal(
+                      begin: 0.5,
+                      end: 1,
+                      rise: AppSizes.loginRise,
+                      child: AnimatedBuilder(
+                        animation: _shake,
+                        builder: (context, child) => Transform.translate(
+                          offset: Offset(
+                            math.sin(_shake.value * math.pi * 5) *
+                                (1 - _shake.value) *
+                                AppSizes.shakeReach,
+                            0,
                           ),
-                          child: _form(strings, theme),
+                          child: child,
                         ),
+                        child: _form(strings, theme),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
