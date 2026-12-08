@@ -34,6 +34,12 @@ abstract final class AppSizes {
   static const double rankBarHeight = 6;
   static const double stripeWidth = 4;
   static const double statBadge = 34;
+  static const double loginLogo = 112;
+  static const double loginHeaderHeight = 330;
+  static const double loginDecorLarge = 240;
+  static const double loginDecorSmall = 130;
+  static const double loginRise = 40;
+  static const double shakeReach = 10;
   static const double filterBarHeight = 48;
   static const double cellCircle = 56;
   static const double navHeight = 68;

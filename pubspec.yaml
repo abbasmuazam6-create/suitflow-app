@@ -31,6 +31,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    # The logo, shown on the sign-in screen (also the launcher icon source).
+    - assets/icon/suitflow_icon.png
+
   fonts:
     # Urdu (Nastaliq) text. Used only while the app is in Urdu; see
     # AppTheme.forUrdu. Licence: SIL Open Font License 1.1 (assets/fonts/OFL.txt).

@@ -14,6 +14,8 @@ class AppTextField extends StatelessWidget {
     this.onSubmitted,
     this.autofocus = false,
     this.enabled = true,
+    this.suffix,
+    this.prefix,
   });
 
   final TextEditingController controller;
@@ -26,6 +28,8 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
   final bool enabled;
+  final Widget? suffix;
+  final Widget? prefix;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,11 @@ class AppTextField extends StatelessWidget {
       onFieldSubmitted: onSubmitted,
       autofocus: autofocus,
       enabled: enabled,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: suffix,
+        prefixIcon: prefix,
+      ),
     );
   }
 }

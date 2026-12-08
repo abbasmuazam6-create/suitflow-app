@@ -37,6 +37,21 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 
+  testWidgets('the sign-in screen shows the logo and can reveal the password', (
+    tester,
+  ) async {
+    await pumpApp(tester, FakeAuthRepository(), FakeTokenStorage());
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+
+    final field = find.byType(EditableText).at(1);
+    expect(tester.widget<EditableText>(field).obscureText, isTrue);
+    await tester.tap(find.byKey(const Key('password-toggle')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(field).obscureText, isFalse);
+  });
+
   testWidgets('asks for both fields before signing in', (tester) async {
     await pumpApp(tester, FakeAuthRepository(), FakeTokenStorage());
 

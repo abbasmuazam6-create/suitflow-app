@@ -38,6 +38,13 @@ class AppStrings {
   String get loginLabel => _t('Email or phone', 'ای میل یا فون نمبر');
   String get passwordLabel => _t('Password', 'پاس ورڈ');
   String get signIn => _t('Sign in', 'سائن اِن کریں');
+  String get welcomeBack => _t('Welcome back', 'خوش آمدید');
+  String get signInHint => _t(
+        'Sign in to manage your stock, sales and accounts.',
+        'اپنا اسٹاک، فروخت اور حسابات سنبھالنے کے لیے سائن اِن کریں۔',
+      );
+  String get showPassword => _t('Show password', 'پاس ورڈ دکھائیں');
+  String get hidePassword => _t('Hide password', 'پاس ورڈ چھپائیں');
   String get signOut => _t('Sign out', 'سائن آؤٹ');
   String get loginRequired =>
       _t('Enter your email or phone.', 'اپنی ای میل یا فون نمبر لکھیں۔');
