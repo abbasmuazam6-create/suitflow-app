@@ -27,6 +27,7 @@ class FilterBar extends StatelessWidget {
     this.groups = const [],
     this.selected = const {},
     this.onChoice,
+    this.onClear,
   });
 
   /// Turns a word key into the text in the current language.
@@ -38,6 +39,10 @@ class FilterBar extends StatelessWidget {
   final List<FilterGroup> groups;
   final Map<String, String> selected;
   final void Function(String param, String? value)? onChoice;
+
+  /// Clears everything at once (the All chip). Without it, the dates and each
+  /// choice are cleared one by one.
+  final VoidCallback? onClear;
 
   bool get _hasDates => from != null && to != null;
   bool get _any => _hasDates || selected.isNotEmpty;
@@ -95,6 +100,10 @@ class FilterBar extends StatelessWidget {
             label: word('filter_all'),
             selected: !_any,
             onTap: () {
+              if (onClear != null) {
+                onClear!();
+                return;
+              }
               onDates?.call(null, null);
               for (final param in selected.keys.toList()) {
                 onChoice?.call(param, null);

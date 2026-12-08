@@ -326,6 +326,7 @@ void main() {
     expect(resources.listQueries.last['payment_type'], 'cash');
     expect(resources.listQueries.last['from'], isNotNull);
 
+    await tester.ensureVisible(find.byKey(const Key('filter-all')));
     await tester.tap(find.byKey(const Key('filter-all')));
     await tester.pumpAndSettle();
     expect(resources.listQueries.last, isEmpty);

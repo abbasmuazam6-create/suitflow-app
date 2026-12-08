@@ -257,6 +257,12 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                         ),
                     ],
                     selected: _choices,
+                    onClear: () {
+                      _from = null;
+                      _to = null;
+                      _choices.clear();
+                      _load();
+                    },
                     onChoice: (param, value) {
                       if (value == null) {
                         _choices.remove(param);
