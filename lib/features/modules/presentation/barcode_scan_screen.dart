@@ -30,6 +30,20 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
     super.dispose();
   }
 
+  Future<void> _restart() async {
+    try {
+      await _controller.stop();
+    } catch (_) {
+      // Nothing was running; start below.
+    }
+    try {
+      await _controller.start();
+    } catch (_) {
+      // The error view shows what went wrong.
+    }
+    if (mounted) setState(() {});
+  }
+
   void _onDetect(BarcodeCapture capture) {
     var added = false;
     for (final barcode in capture.barcodes) {
@@ -64,7 +78,14 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
       body: Column(
         children: [
           Expanded(
-            child: MobileScanner(controller: _controller, onDetect: _onDetect),
+            child: MobileScanner(
+              controller: _controller,
+              onDetect: _onDetect,
+              errorBuilder: (context, error, _) => _ScanProblem(
+                error: error,
+                onRetry: _restart,
+              ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -92,6 +113,65 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the camera could not do, in words the person can act on, with the
+/// phone's own detail underneath so a problem can be traced.
+class _ScanProblem extends StatelessWidget {
+  const _ScanProblem({required this.error, required this.onRetry});
+
+  final MobileScannerException error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final key = switch (error.errorCode) {
+      MobileScannerErrorCode.permissionDenied => 'scan_permission',
+      MobileScannerErrorCode.unsupported => 'scan_unsupported',
+      _ => 'scan_failed',
+    };
+    final detail = error.errorDetails?.message;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.no_photography_outlined,
+              size: AppSizes.stateIcon,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              strings.word(key),
+              key: const Key('scan-problem'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            if (detail != null && detail.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                detail,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              key: const Key('scan-retry'),
+              label: strings.retry,
+              quiet: true,
+              onPressed: onRetry,
+            ),
+          ],
+        ),
       ),
     );
   }

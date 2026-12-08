@@ -162,6 +162,18 @@ const _words = <String, List<String>>{
   'done': ['Done', 'مکمل'],
   'scanned': ['codes', 'کوڈ'],
   'clear_all': ['Clear all', 'سب ہٹائیں'],
+  'scan_permission': [
+    'Allow camera access for SuitFlow in your phone settings, then try again.',
+    'فون کی سیٹنگ میں سوٹ فلو کو کیمرے کی اجازت دیں، پھر دوبارہ کوشش کریں۔',
+  ],
+  'scan_unsupported': [
+    'This phone cannot scan with the camera. Type or paste the codes instead.',
+    'یہ فون کیمرے سے اسکین نہیں کر سکتا۔ کوڈ خود لکھیں یا پیسٹ کریں۔',
+  ],
+  'scan_failed': [
+    'The camera could not start. Close other apps using the camera and try again.',
+    'کیمرا شروع نہیں ہو سکا۔ کیمرا استعمال کرنے والی دوسری ایپس بند کر کے دوبارہ کوشش کریں۔',
+  ],
   'torch': ['Torch', 'ٹارچ'],
   'week_total': ['Last 7 days', 'پچھلے 7 دن'],
   'overview': ['Overview', 'جائزہ'],
