@@ -233,6 +233,11 @@ const _words = <String, List<String>>{
   'settled': ['Settled', 'حساب برابر'],
   'add_new': ['Add new', 'نیا شامل کریں'],
   'edit': ['Edit', 'ترمیم'],
+  'delete': ['Delete', 'حذف کریں'],
+  'delete_confirm': [
+    'Delete this record? This cannot be undone.',
+    'کیا یہ ریکارڈ حذف کریں؟ یہ واپس نہیں ہو سکتا۔',
+  ],
   'save': ['Save', 'محفوظ کریں'],
   'cancel': ['Cancel', 'منسوخ'],
   'search': ['Search', 'تلاش'],

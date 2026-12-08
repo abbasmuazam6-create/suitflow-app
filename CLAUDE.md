@@ -167,3 +167,7 @@ from the start or later, and credit sales / returns / stock write-offs.
   `per_page=1` per chip and reads `meta.total` (`PagedResult.total`); tests'
   `FakeResourceRepository` keeps those out of `listCalls` (see `countQueries`).
 - Receipts have two layouts (`ReceiptLayout.roll` 80 mm, `a4` invoice).
+- Edit and delete: a module sets `canDelete` (API has `DELETE path/{id}`), and
+  optionally `editAny` and `editFields` (a recovery or settlement edit form omits
+  the customer or representative). The detail page shows edit and delete by
+  permission; delete asks first and shows the API's reason when a record is in use.

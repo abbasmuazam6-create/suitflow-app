@@ -554,4 +554,86 @@ void main() {
     expect(find.text('2,000'), findsOneWidget);
     expect(find.text('27,000'), findsOneWidget);
   });
+
+  testWidgets('a record can be deleted after confirming', (tester) async {
+    final resources = FakeResourceRepository(
+      lists: customers,
+      records: {
+        'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 0},
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'customers.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('detail-delete')));
+    await tester.pumpAndSettle();
+    expect(resources.sent, isEmpty);
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pumpAndSettle();
+
+    expect(resources.sent.single.method, 'DELETE');
+    expect(resources.sent.single.path, 'customers/1');
+    expect(find.byKey(const Key('module-add')), findsOneWidget);
+  });
+
+  testWidgets('a record the API refuses to delete stays and says why', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository(
+      lists: customers,
+      records: {
+        'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 0},
+      },
+    );
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['customers.view', 'customers.manage'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-1')));
+    await tester.pumpAndSettle();
+
+    resources.error = const ApiException(
+      'The given data was invalid.',
+      statusCode: 422,
+      errors: {
+        'id': ['This record is already used elsewhere, so it cannot be deleted.'],
+      },
+    );
+    await tester.tap(find.byKey(const Key('detail-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('already used elsewhere'), findsOneWidget);
+    expect(find.byKey(const Key('detail-delete')), findsOneWidget);
+  });
+
+  testWidgets('no delete button for someone who may only view', (tester) async {
+    await openHome(
+      tester,
+      resources: FakeResourceRepository(
+        lists: customers,
+        records: {
+          'customers/1': {'id': 1, 'name': 'Bashir', 'balance': 0},
+        },
+      ),
+      permissions: const ['customers.view'],
+    );
+    await tester.tap(find.byKey(const Key('section-customers')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('detail-delete')), findsNothing);
+  });
 }

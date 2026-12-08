@@ -69,6 +69,42 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
   Future<void> _printReceipt(ReceiptLayout layout) =>
       printSaleReceipt(ref, _item, layout);
 
+  /// Asks first, then deletes the record. The API refuses a record that is
+  /// already used elsewhere and says why; that message is shown as it is.
+  Future<void> _delete() async {
+    final strings = AppStrings.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.word('delete')),
+        content: Text(strings.word('delete_confirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(strings.word('cancel')),
+          ),
+          FilledButton(
+            key: const Key('confirm-delete'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(strings.word('delete')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    try {
+      await ref
+          .read(resourceRepositoryProvider)
+          .send('DELETE', '${widget.module.path}/${_item['id']}', const {});
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.errors.isNotEmpty ? error.errors.values.first.first : error.message)));
+    }
+  }
+
   Future<void> _openForm(ModuleFormScreen screen) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => screen),
@@ -225,6 +261,13 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                   ),
                 ],
               ),
+            if (user != null && module.mayDelete(user))
+              IconButton(
+                key: const Key('detail-delete'),
+                tooltip: strings.word('delete'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: _delete,
+              ),
             if (user != null && module.mayEdit(user))
               IconButton(
                 key: const Key('detail-edit'),
@@ -233,7 +276,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                 onPressed: () => _openForm(
                   ModuleFormScreen(
                     title: strings.word('edit'),
-                    fields: module.fields,
+                    fields: module.editFields ?? module.fields,
                     initial: _initialValues(),
                     submit: (repo, body) => repo
                         .send('PUT', '${module.path}/${_item['id']}', body)
@@ -288,7 +331,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
 
   Map<String, Object?> _initialValues() {
     return {
-      for (final field in widget.module.fields)
+      for (final field in widget.module.editFields ?? widget.module.fields)
         if (!field.key.contains('.'))
           field.key: field.read != null ? field.read!(_item) : _item[field.key],
     };

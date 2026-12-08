@@ -79,6 +79,9 @@ class ModuleConfig {
     this.searchable = false,
     this.canCreate = true,
     this.canEdit = true,
+    this.canDelete = false,
+    this.editAny,
+    this.editFields,
     this.hasDetail = true,
     this.autoUuid = false,
     this.dateFilter = false,
@@ -100,6 +103,17 @@ class ModuleConfig {
   final bool canCreate;
   final bool canEdit;
 
+  /// The API has `DELETE path/{id}` for this module (refused when the record
+  /// is already used elsewhere).
+  final bool canDelete;
+
+  /// Permissions for edit and delete when they differ from [manageAny].
+  final List<String>? editAny;
+
+  /// Fields of the edit form when fewer than the add form (a recovery's
+  /// customer cannot change).
+  final List<FieldSpec>? editFields;
+
   /// Whether `GET path/{id}` exists. Logs and movements are list-only.
   final bool hasDetail;
 
@@ -119,7 +133,12 @@ class ModuleConfig {
       canCreate && fields.isNotEmpty && user.canAny(manageAny);
 
   bool mayEdit(AuthUser user) =>
-      canEdit && fields.isNotEmpty && user.canAny(manageAny);
+      canEdit &&
+      (editFields ?? fields).isNotEmpty &&
+      user.canAny(editAny ?? manageAny);
+
+  bool mayDelete(AuthUser user) =>
+      canDelete && user.canAny(editAny ?? manageAny);
 }
 
 String text(Object? value) => value == null ? '' : '$value';

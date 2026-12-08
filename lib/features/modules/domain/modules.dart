@@ -100,7 +100,13 @@ abstract final class Modules {
         feature: 'credit_sales',
         viewAny: const ['recoveries.view_own', 'recoveries.view_all'],
         manageAny: const ['recoveries.create'],
-        canEdit: false,
+        canDelete: true,
+        editAny: const ['accounts.manage'],
+        editFields: const [
+          FieldSpec('amount', type: FieldType.money, required: true),
+          FieldSpec('received_on', type: _date, required: true),
+          FieldSpec('note', type: FieldType.multiline),
+        ],
         autoUuid: true,
         title: (i, s) => money(i['amount']),
         subtitle: (i, s) =>
@@ -125,6 +131,7 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['customers.view'],
         manageAny: const ['customers.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => joinParts([
@@ -166,6 +173,7 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['representatives.view'],
         manageAny: const ['representatives.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => joinParts([
@@ -216,6 +224,7 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['villages.view'],
         manageAny: const ['villages.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => text(i['notes']),
@@ -232,6 +241,7 @@ abstract final class Modules {
         area: DomainRole.trading,
         viewAny: const ['suppliers.view'],
         manageAny: const ['suppliers.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => text(i['phone']),
@@ -366,6 +376,7 @@ abstract final class Modules {
         area: DomainRole.stockAndAccounts,
         viewAny: const ['inventory.view'],
         manageAny: const ['inventory.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) =>
@@ -388,6 +399,7 @@ abstract final class Modules {
         feature: 'manufacturing',
         viewAny: const ['inventory.view'],
         manageAny: const ['inventory.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) =>
@@ -506,6 +518,7 @@ abstract final class Modules {
         feature: 'manufacturing',
         viewAny: const ['production.view', 'production.configure'],
         manageAny: const ['production.configure'],
+        canDelete: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => text(i['position']),
         fields: const [
@@ -557,6 +570,7 @@ abstract final class Modules {
         feature: 'commission',
         viewAny: const ['commission.view'],
         manageAny: const ['commission.manage'],
+        canDelete: true,
         title: (i, s) => text(i['name']),
         subtitle: (i, s) => joinParts([
           s.option(text(i['type'])),
@@ -586,7 +600,13 @@ abstract final class Modules {
         feature: 'settlements',
         viewAny: const ['accounts.view', 'accounts.view_own'],
         manageAny: const ['accounts.manage'],
-        canEdit: false,
+        canDelete: true,
+        editFields: const [
+          FieldSpec('settled_on', type: _date, required: true),
+          FieldSpec('cash_received', type: FieldType.money),
+          FieldSpec('commission_paid', type: FieldType.money),
+          FieldSpec('note', type: FieldType.multiline),
+        ],
         title: (i, s) => _name(i['representative']),
         subtitle: (i, s) => joinParts([
           text(i['settled_on']),
@@ -621,6 +641,7 @@ abstract final class Modules {
         feature: 'expenses',
         viewAny: const ['expenses.view'],
         manageAny: const ['expenses.manage'],
+        canDelete: true,
         searchable: true,
         title: (i, s) => joinParts([text(i['category']), money(i['amount'])]),
         subtitle: (i, s) =>
