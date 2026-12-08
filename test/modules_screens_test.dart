@@ -535,9 +535,8 @@ void main() {
       resources: resources,
       permissions: const ['accounts.view', 'accounts.manage'],
     );
+    // Only settlements are open to this person, so the tile opens its list.
     await tester.tap(find.byKey(const Key('section-accounts')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('module-settlements')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('module-add')));
     await tester.pumpAndSettle();
