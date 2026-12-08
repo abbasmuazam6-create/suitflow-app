@@ -195,6 +195,7 @@ abstract final class Modules {
             id: 'account',
             method: 'GET',
             path: (i) => 'representatives/${i['id']}/account',
+            dates: true,
             anyOf: const ['accounts.view', 'accounts.view_own'],
           ),
         ],

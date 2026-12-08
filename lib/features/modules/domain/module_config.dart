@@ -37,6 +37,7 @@ class ModuleAction {
     this.preset,
     this.autoUuid = false,
     this.screen = ActionScreen.report,
+    this.dates = false,
   });
 
   final String id;
@@ -50,6 +51,9 @@ class ModuleAction {
   final Map<String, dynamic> Function(Map<String, dynamic> item)? preset;
   final bool autoUuid;
   final ActionScreen screen;
+
+  /// A report that takes a `from` and `to` date range.
+  final bool dates;
 
   bool get isReport => method == 'GET';
 

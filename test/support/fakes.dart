@@ -84,12 +84,13 @@ List<Override> fakeOverrides(
   FakeAuthRepository repository,
   FakeTokenStorage tokens, [
   ResourceRepository? resources,
+  FakePdfOutput? pdf,
 ]) {
   return [
     authRepositoryProvider.overrideWithValue(repository),
     tokenStorageProvider.overrideWithValue(tokens),
     languageStorageProvider.overrideWithValue(FakeLanguageStorage()),
-    pdfOutputProvider.overrideWithValue(FakePdfOutput()),
+    pdfOutputProvider.overrideWithValue(pdf ?? FakePdfOutput()),
     resourceRepositoryProvider.overrideWithValue(
       resources ?? FakeResourceRepository(),
     ),
@@ -110,6 +111,9 @@ class FakeResourceRepository implements ResourceRepository {
       onSend;
 
   int getCalls = 0;
+
+  /// The query of every GET, in order.
+  final List<Map<String, dynamic>> getQueries = [];
 
   /// How many times a list was loaded.
   int listCalls = 0;
@@ -150,6 +154,7 @@ class FakeResourceRepository implements ResourceRepository {
     Map<String, dynamic> query = const {},
   }) async {
     getCalls++;
+    getQueries.add(query);
     return records[path] ?? const {};
   }
 

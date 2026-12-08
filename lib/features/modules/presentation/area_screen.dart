@@ -76,7 +76,7 @@ class ReportsScreen extends ConsumerWidget {
 
   static const _reports = <_Report>[
     _Report('dashboard', 'dashboard', null, null),
-    _Report('sales_report', 'reports/sales', 'reports.view', 'reports'),
+    _Report('sales_report', 'reports/sales', 'reports.view', 'reports', dates: true),
     _Report('stock_report', 'reports/stock', 'reports.view', 'reports'),
     _Report(
       'receivables_report',
@@ -89,8 +89,15 @@ class ReportsScreen extends ConsumerWidget {
       'reports/representatives',
       'reports.view',
       'reports',
+      dates: true,
     ),
-    _Report('profit_loss', 'reports/profit-loss', 'accounts.view', 'profit_reports'),
+    _Report(
+      'profit_loss',
+      'reports/profit-loss',
+      'accounts.view',
+      'profit_reports',
+      dates: true,
+    ),
   ];
 
   @override
@@ -122,6 +129,7 @@ class ReportsScreen extends ConsumerWidget {
                           builder: (_) => ReportScreen(
                             title: strings.word(report.id),
                             path: report.path,
+                            dates: report.dates,
                           ),
                         ),
                       ),
@@ -138,7 +146,15 @@ class ReportsScreen extends ConsumerWidget {
 }
 
 class _Report {
-  const _Report(this.id, this.path, this.permission, this.feature);
+  const _Report(
+    this.id,
+    this.path,
+    this.permission,
+    this.feature, {
+    this.dates = false,
+  });
+
+  final bool dates;
 
   final String id;
   final String path;

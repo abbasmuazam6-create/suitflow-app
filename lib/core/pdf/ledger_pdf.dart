@@ -47,6 +47,7 @@ Future<Uint8List> buildLedgerPdf({
       build: (context) => [
         pw.TableHelper.fromTextArray(
           headers: const ['Date', 'Type', 'Details', 'Charged', 'Received', 'Balance'],
+          border: pw.TableBorder.all(width: 0.6, color: PdfColors.grey700),
           headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
           cellStyle: const pw.TextStyle(fontSize: 9),
           headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),

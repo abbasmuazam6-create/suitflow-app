@@ -99,6 +99,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
           builder: (_) => ReportScreen(
             title: strings.actionLabel(action.id),
             path: path,
+            dates: action.dates,
           ),
         ),
       );
