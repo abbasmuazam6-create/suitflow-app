@@ -6,7 +6,9 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/data/resource_repository.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_list_tile.dart';
+import '../../../core/widgets/filter_bar.dart';
 import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/domain/auth_user.dart';
@@ -36,6 +38,9 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
   bool _loadingMore = false;
   String? _error;
   String _query = '';
+  DateTime? _from;
+  DateTime? _to;
+  final Map<String, String> _choices = {};
   bool _selecting = false;
   bool _busy = false;
   final Set<int> _selected = {};
@@ -59,7 +64,14 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     try {
       final result = await ref.read(resourceRepositoryProvider).list(
             widget.module.path,
-            query: {if (_query.isNotEmpty) 'q': _query},
+            query: {
+              if (_query.isNotEmpty) 'q': _query,
+              if (_from != null && _to != null) ...{
+                'from': isoDate(_from!),
+                'to': isoDate(_to!),
+              },
+              ..._choices,
+            },
             page: page,
           );
       if (!mounted) return;
@@ -225,6 +237,34 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                         _load();
                       },
                     ),
+                  ),
+                if (module.dateFilter || module.quickFilters.isNotEmpty)
+                  FilterBar(
+                    word: strings.word,
+                    showDates: module.dateFilter,
+                    from: _from,
+                    to: _to,
+                    onDates: (from, to) {
+                      _from = from;
+                      _to = to;
+                      _load();
+                    },
+                    groups: [
+                      for (final filter in module.quickFilters)
+                        FilterGroup(
+                          param: filter.param,
+                          options: filter.options,
+                        ),
+                    ],
+                    selected: _choices,
+                    onChoice: (param, value) {
+                      if (value == null) {
+                        _choices.remove(param);
+                      } else {
+                        _choices[param] = value;
+                      }
+                      _load();
+                    },
                   ),
                 Expanded(child: _body(strings, colors)),
               ],

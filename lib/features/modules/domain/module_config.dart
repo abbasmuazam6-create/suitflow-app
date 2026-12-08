@@ -8,6 +8,16 @@ import 'field_spec.dart';
 
 typedef ItemText = String Function(Map<String, dynamic> item, AppStrings s);
 
+/// Quick choices that filter a list by one API parameter.
+class QuickFilter {
+  const QuickFilter(this.param, this.options);
+
+  final String param;
+
+  /// API value mapped to the word key shown on the chip.
+  final Map<String, String> options;
+}
+
 /// Whose account a ledger screen shows.
 enum LedgerKind { customer, supplier }
 
@@ -67,6 +77,8 @@ class ModuleConfig {
     this.canEdit = true,
     this.hasDetail = true,
     this.autoUuid = false,
+    this.dateFilter = false,
+    this.quickFilters = const [],
   });
 
   final String id;
@@ -86,6 +98,12 @@ class ModuleConfig {
 
   /// Whether `GET path/{id}` exists. Logs and movements are list-only.
   final bool hasDetail;
+
+  /// The list can be limited to a date range (`from` and `to`).
+  final bool dateFilter;
+
+  /// Quick choices shown as chips above the list.
+  final List<QuickFilter> quickFilters;
 
   /// Add a `client_uuid` to new records so a retried upload is saved once.
   final bool autoUuid;

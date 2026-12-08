@@ -302,6 +302,34 @@ void main() {
     expect(find.byKey(const Key('select-start')), findsNothing);
   });
 
+  testWidgets('quick filters limit a list by date and by choice', (
+    tester,
+  ) async {
+    final resources = FakeResourceRepository();
+    await openHome(
+      tester,
+      resources: resources,
+      permissions: const ['sales.view_all'],
+    );
+    await tester.tap(find.byKey(const Key('section-sales')));
+    await tester.pumpAndSettle();
+    expect(resources.listQueries.last, isEmpty);
+
+    await tester.tap(find.byKey(const Key('filter-today')));
+    await tester.pumpAndSettle();
+    final today = resources.listQueries.last;
+    expect(today['from'], today['to']);
+
+    await tester.tap(find.byKey(const Key('filter-payment_type-cash')));
+    await tester.pumpAndSettle();
+    expect(resources.listQueries.last['payment_type'], 'cash');
+    expect(resources.listQueries.last['from'], isNotNull);
+
+    await tester.tap(find.byKey(const Key('filter-all')));
+    await tester.pumpAndSettle();
+    expect(resources.listQueries.last, isEmpty);
+  });
+
   testWidgets('the refresh button reloads the list', (tester) async {
     final resources = FakeResourceRepository(lists: customers);
     await openHome(

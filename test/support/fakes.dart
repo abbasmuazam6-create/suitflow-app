@@ -114,6 +114,9 @@ class FakeResourceRepository implements ResourceRepository {
   /// How many times a list was loaded.
   int listCalls = 0;
 
+  /// The query of every list call, in order.
+  final List<Map<String, dynamic>> listQueries = [];
+
   /// Rows returned for a list path.
   final Map<String, List<Map<String, dynamic>>> lists;
 
@@ -133,6 +136,7 @@ class FakeResourceRepository implements ResourceRepository {
     int page = 1,
   }) async {
     listCalls++;
+    listQueries.add(query);
     return PagedResult(
       items: lists[path] ?? const [],
       currentPage: 1,

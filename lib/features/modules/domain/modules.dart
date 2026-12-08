@@ -31,6 +31,8 @@ abstract final class Modules {
     for (final module in <ModuleConfig>[
       ModuleConfig(
         id: 'sales',
+        dateFilter: true,
+        quickFilters: const [QuickFilter('payment_type', {'cash': 'cash', 'credit': 'credit'})],
         path: 'sales',
         icon: Icons.point_of_sale,
         area: DomainRole.trading,
@@ -87,6 +89,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'recoveries',
+        dateFilter: true,
         path: 'recoveries',
         icon: Icons.payments_outlined,
         area: DomainRole.stockAndAccounts,
@@ -108,6 +111,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'customers',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'customers',
         icon: Icons.people_outline,
         area: DomainRole.trading,
@@ -148,6 +152,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'representatives',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'representatives',
         icon: Icons.groups_outlined,
         area: DomainRole.trading,
@@ -196,6 +201,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'villages',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'villages',
         icon: Icons.location_city_outlined,
         area: DomainRole.trading,
@@ -211,6 +217,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'suppliers',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'suppliers',
         icon: Icons.local_shipping_outlined,
         area: DomainRole.trading,
@@ -251,6 +258,8 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'purchases',
+        dateFilter: true,
+        quickFilters: const [QuickFilter('kind', {'fabric': 'fabric', 'finished': 'finished'})],
         path: 'purchases',
         icon: Icons.shopping_cart_outlined,
         area: DomainRole.trading,
@@ -306,6 +315,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'stock_items',
+        quickFilters: const [QuickFilter('status', {'in_warehouse': 'in_warehouse', 'with_representative': 'with_representative', 'sold': 'sold', 'written_off': 'written_off'})],
         path: 'stock-items',
         icon: Icons.inventory_2_outlined,
         area: DomainRole.stockAndAccounts,
@@ -341,6 +351,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'products',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'products',
         icon: Icons.checkroom_outlined,
         area: DomainRole.stockAndAccounts,
@@ -361,6 +372,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'fabrics',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'fabrics',
         icon: Icons.texture,
         area: DomainRole.manufacturing,
@@ -402,6 +414,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'batches',
+        quickFilters: const [QuickFilter('status', {'open': 'open', 'completed': 'completed', 'cancelled': 'cancelled'})],
         path: 'production/batches',
         icon: Icons.precision_manufacturing_outlined,
         area: DomainRole.manufacturing,
@@ -495,6 +508,8 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'distribution',
+        dateFilter: true,
+        quickFilters: const [QuickFilter('type', {'issue': 'issue', 'return': 'return'})],
         path: 'distributions',
         icon: Icons.swap_horiz,
         area: DomainRole.stockAndAccounts,
@@ -526,6 +541,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'commission_rules',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'commission-rules',
         icon: Icons.percent,
         area: DomainRole.stockAndAccounts,
@@ -554,6 +570,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'settlements',
+        dateFilter: true,
         path: 'settlements',
         icon: Icons.handshake_outlined,
         area: DomainRole.stockAndAccounts,
@@ -580,6 +597,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'expenses',
+        dateFilter: true,
         path: 'expenses',
         icon: Icons.receipt_long_outlined,
         area: DomainRole.stockAndAccounts,
@@ -603,6 +621,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'audit',
+        dateFilter: true,
         path: 'audit-logs',
         icon: Icons.fact_check_outlined,
         area: DomainRole.stockAndAccounts,
@@ -617,6 +636,7 @@ abstract final class Modules {
       ),
       ModuleConfig(
         id: 'users',
+        quickFilters: const [QuickFilter('is_active', {'1': 'active', '0': 'inactive'})],
         path: 'users',
         icon: Icons.manage_accounts_outlined,
         area: DomainRole.trading,

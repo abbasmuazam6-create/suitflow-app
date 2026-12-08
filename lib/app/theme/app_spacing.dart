@@ -34,6 +34,7 @@ abstract final class AppSizes {
   static const double rankBarHeight = 6;
   static const double stripeWidth = 4;
   static const double statBadge = 34;
+  static const double filterBarHeight = 48;
   static const double cellCircle = 56;
   static const double navHeight = 68;
   static const double navCircle = 52;
