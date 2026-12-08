@@ -184,6 +184,8 @@ const _words = <String, List<String>>{
   'top_debtors': ['Biggest balances', 'سب سے بڑے بقایا'],
   'recent_sales': ['Recent sales', 'حالیہ فروخت'],
   'walk_in': ['Walk-in customer', 'عام گاہک'],
+  'receipt_roll': ['Till receipt (80 mm)', 'رسید (80 ملی میٹر)'],
+  'receipt_a4': ['Invoice (A4)', 'انوائس (A4)'],
   'walk_in_cash_only': [
     'Walk-in sales are cash only. Choose a customer for credit.',
     'عام گاہک کی فروخت صرف نقد ہے۔ ادھار کے لیے گاہک چنیں۔',

@@ -67,7 +67,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
   }
 
   /// Builds the receipt from the sale as loaded and opens the print sheet.
-  Future<void> _printReceipt() async {
+  Future<void> _printReceipt(ReceiptLayout layout) async {
     final sale = _item;
     final grouped = <String, ReceiptLine>{};
     for (final line in (sale['items'] as List? ?? const [])) {
@@ -88,6 +88,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
       number: '${sale['id']}',
       date: '${sale['sold_on'] ?? ''}',
       customer: customer is Map ? '${customer['name'] ?? ''}' : null,
+      paymentType: sale['payment_type'] as String?,
       lines: grouped.values.toList(),
       subtotal: (sale['subtotal'] as num?)?.toInt() ?? 0,
       discount: (sale['discount'] as num?)?.toInt() ?? 0,
@@ -95,7 +96,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
       paid: (sale['paid'] as num?)?.toInt() ?? 0,
       note: sale['note'] as String?,
     );
-    final bytes = await buildReceiptPdf(data);
+    final bytes = await buildReceiptPdf(data, layout: layout);
     await ref.read(pdfOutputProvider).show(bytes, 'receipt-${sale['id']}.pdf');
   }
 
@@ -238,11 +239,23 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
             if (user != null &&
                 module.id == 'sales' &&
                 user.featureEnabled('sale_receipts'))
-              IconButton(
+              PopupMenuButton<ReceiptLayout>(
                 key: const Key('detail-receipt'),
                 tooltip: strings.word('print_receipt'),
                 icon: const Icon(Icons.receipt_long_outlined),
-                onPressed: _printReceipt,
+                onSelected: _printReceipt,
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: const Key('receipt-roll'),
+                    value: ReceiptLayout.roll,
+                    child: Text(strings.word('receipt_roll')),
+                  ),
+                  PopupMenuItem(
+                    key: const Key('receipt-a4'),
+                    value: ReceiptLayout.a4,
+                    child: Text(strings.word('receipt_a4')),
+                  ),
+                ],
               ),
             if (user != null && module.mayEdit(user))
               IconButton(

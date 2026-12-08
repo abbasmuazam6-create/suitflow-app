@@ -60,6 +60,21 @@ void main() {
 
     await tester.tap(find.byKey(const Key('detail-receipt')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('receipt-roll')));
+    await tester.pumpAndSettle();
+
+    expect(pdf.shown, hasLength(1));
+    expect(ascii.decode(pdf.shown.single.bytes.sublist(0, 4)), '%PDF');
+  });
+
+  testWidgets('a sale can also be printed as an A4 invoice', (tester) async {
+    final pdf = FakePdfOutput();
+    await openSale(tester, pdf);
+
+    await tester.tap(find.byKey(const Key('detail-receipt')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('receipt-a4')));
+    await tester.pumpAndSettle();
 
     expect(pdf.shown, hasLength(1));
     expect(ascii.decode(pdf.shown.single.bytes.sublist(0, 4)), '%PDF');
@@ -93,5 +108,29 @@ void main() {
     expect(data.due, 5000);
     final bytes = await buildReceiptPdf(data);
     expect(ascii.decode(bytes.sublist(0, 4)), '%PDF');
+  });
+
+  test('both layouts build for a walk-in sale with a discount and many lines',
+      () async {
+    final data = ReceiptData(
+      business: 'Alpha Suits',
+      number: '8',
+      date: '2026-12-08',
+      paymentType: 'cash',
+      lines: [
+        for (var i = 0; i < 60; i++)
+          ReceiptLine(name: 'Suit $i', quantity: 1, unitPrice: 4500),
+      ],
+      subtotal: 270000,
+      discount: 5000,
+      total: 265000,
+      paid: 265000,
+      note: 'Collected at the shop',
+    );
+
+    for (final layout in ReceiptLayout.values) {
+      final bytes = await buildReceiptPdf(data, layout: layout);
+      expect(ascii.decode(bytes.sublist(0, 4)), '%PDF');
+    }
   });
 }
