@@ -496,4 +496,19 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('the sale form offers save and print only with receipts on', (
+    tester,
+  ) async {
+    await openSalesForm(tester, const {});
+    expect(find.byKey(const Key('form-save-print')), findsOneWidget);
+  });
+
+  testWidgets('no save and print when receipts are switched off', (
+    tester,
+  ) async {
+    await openSalesForm(tester, const {'sale_receipts': false});
+    expect(find.byKey(const Key('form-save')), findsOneWidget);
+    expect(find.byKey(const Key('form-save-print')), findsNothing);
+  });
 }

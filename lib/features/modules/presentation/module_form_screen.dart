@@ -27,6 +27,7 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
     this.initial = const {},
     this.preset = const {},
     this.autoUuid = false,
+    this.submitAndPrint,
   });
 
   final String title;
@@ -43,6 +44,13 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> preset;
   final bool autoUuid;
 
+  /// When set, a second button saves and then runs this (printing the receipt).
+  /// A failure after the save must not be thrown, or the person would save twice.
+  final Future<void> Function(
+    ResourceRepository repository,
+    Map<String, dynamic> body,
+  )? submitAndPrint;
+
   @override
   ConsumerState<ModuleFormScreen> createState() => _ModuleFormScreenState();
 }
@@ -52,6 +60,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
   final Map<String, String> _errors = {};
   String? _message;
   bool _busy = false;
+  bool _printing = false;
 
   @override
   void initState() {
@@ -109,7 +118,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     return true;
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool print = false}) async {
     final strings = AppStrings.of(context);
     final errors = <String, String>{};
     for (final field in widget.fields) {
@@ -137,12 +146,18 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
 
     setState(() {
       _busy = true;
+      _printing = print;
       _errors.clear();
       _message = null;
     });
 
     try {
-      await widget.submit(ref.read(resourceRepositoryProvider), body);
+      final repository = ref.read(resourceRepositoryProvider);
+      if (print && widget.submitAndPrint != null) {
+        await widget.submitAndPrint!(repository, body);
+      } else {
+        await widget.submit(repository, body);
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
@@ -192,21 +207,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                             ),
                           ),
                         ),
-                      AppCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final field in widget.fields)
-                              if (_visible(field))
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: AppSpacing.xs,
-                                  ),
-                                  child: _fieldWidget(strings, field),
-                                ),
-                          ],
-                        ),
-                      ),
+                      ..._sections(strings),
                     ],
                   ),
                 ),
@@ -222,18 +223,33 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                   constraints:
                       const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: AppButton(
-                        key: const Key('form-save'),
-                        label: strings.word('save'),
-                        busy: _busy,
-                        onPressed: _save,
-                      ),
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            key: const Key('form-save'),
+                            large: true,
+                            label: strings.word('save'),
+                            busy: _busy && !_printing,
+                            onPressed: _busy ? null : _save,
+                          ),
+                        ),
+                        if (widget.submitAndPrint != null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: AppButton(
+                              key: const Key('form-save-print'),
+                              large: true,
+                              quiet: true,
+                              label: strings.word('save_and_print'),
+                              busy: _busy && _printing,
+                              onPressed:
+                                  _busy ? null : () => _save(print: true),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -243,6 +259,79 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
         ),
       ),
     );
+  }
+
+  /// The visible fields as cards: the suit picker stands in its own card, the
+  /// rest are grouped, with short fields (dates, amounts, choices) in pairs.
+  List<Widget> _sections(AppStrings strings) {
+    final cards = <Widget>[];
+    var group = <FieldSpec>[];
+
+    void flush() {
+      if (group.isEmpty) return;
+      cards
+        ..add(
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _rows(strings, group),
+            ),
+          ),
+        )
+        ..add(const SizedBox(height: AppSpacing.md));
+      group = [];
+    }
+
+    for (final field in widget.fields) {
+      if (!_visible(field)) continue;
+      if (field.type == FieldType.suitPicker) {
+        flush();
+        cards
+          ..add(AppCard(child: _fieldWidget(strings, field)))
+          ..add(const SizedBox(height: AppSpacing.md));
+      } else {
+        group.add(field);
+      }
+    }
+    flush();
+    return cards;
+  }
+
+  static bool _short(FieldSpec field) => switch (field.type) {
+        FieldType.date ||
+        FieldType.money ||
+        FieldType.integer ||
+        FieldType.decimal ||
+        FieldType.choice =>
+          true,
+        _ => false,
+      };
+
+  List<Widget> _rows(AppStrings strings, List<FieldSpec> fields) {
+    final rows = <Widget>[];
+    var i = 0;
+    while (i < fields.length) {
+      final field = fields[i];
+      final next = i + 1 < fields.length ? fields[i + 1] : null;
+      final pair = _short(field) && next != null && _short(next);
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: pair
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _fieldWidget(strings, field)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: _fieldWidget(strings, next)),
+                  ],
+                )
+              : _fieldWidget(strings, field),
+        ),
+      );
+      i += pair ? 2 : 1;
+    }
+    return rows;
   }
 
   Widget _fieldWidget(AppStrings strings, FieldSpec field) {
@@ -275,6 +364,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           key: ValueKey('${field.key}_${options.join(',')}_$current'),
           child: DropdownButtonFormField<String>(
             key: Key('field-${field.key}'),
+            isExpanded: true,
             initialValue: options.contains(current) ? current as String? : null,
             decoration: InputDecoration(
               labelText: label,
@@ -282,7 +372,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
               helperText: options.length < allowed.length
                   ? strings.word('walk_in_cash_only')
                   : null,
-              helperMaxLines: 2,
+              helperMaxLines: 3,
             ),
             items: [
               for (final option in options)

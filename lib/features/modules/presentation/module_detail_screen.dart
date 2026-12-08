@@ -12,11 +12,11 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
 import 'data_view.dart';
-import '../../../core/pdf/pdf_output.dart';
 import '../../../core/pdf/receipt_pdf.dart';
 import 'label_printing.dart';
 import 'ledger_screen.dart';
 import 'module_form_screen.dart';
+import 'sale_receipt.dart';
 import 'report_screen.dart';
 
 /// One record with its details, an edit button and the extra actions the
@@ -66,39 +66,8 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
     }
   }
 
-  /// Builds the receipt from the sale as loaded and opens the print sheet.
-  Future<void> _printReceipt(ReceiptLayout layout) async {
-    final sale = _item;
-    final grouped = <String, ReceiptLine>{};
-    for (final line in (sale['items'] as List? ?? const [])) {
-      if (line is! Map) continue;
-      final name = '${line['product'] ?? line['barcode'] ?? ''}';
-      final price = (line['price'] as num?)?.toInt() ?? 0;
-      final key = '$name|$price';
-      final old = grouped[key];
-      grouped[key] = ReceiptLine(
-        name: name,
-        quantity: (old?.quantity ?? 0) + 1,
-        unitPrice: price,
-      );
-    }
-    final customer = sale['customer'];
-    final data = ReceiptData(
-      business: ref.read(authControllerProvider).value?.businessName ?? '',
-      number: '${sale['id']}',
-      date: '${sale['sold_on'] ?? ''}',
-      customer: customer is Map ? '${customer['name'] ?? ''}' : null,
-      paymentType: sale['payment_type'] as String?,
-      lines: grouped.values.toList(),
-      subtotal: (sale['subtotal'] as num?)?.toInt() ?? 0,
-      discount: (sale['discount'] as num?)?.toInt() ?? 0,
-      total: (sale['total'] as num?)?.toInt() ?? 0,
-      paid: (sale['paid'] as num?)?.toInt() ?? 0,
-      note: sale['note'] as String?,
-    );
-    final bytes = await buildReceiptPdf(data, layout: layout);
-    await ref.read(pdfOutputProvider).show(bytes, 'receipt-${sale['id']}.pdf');
-  }
+  Future<void> _printReceipt(ReceiptLayout layout) =>
+      printSaleReceipt(ref, _item, layout);
 
   Future<void> _openForm(ModuleFormScreen screen) async {
     final saved = await Navigator.of(context).push<bool>(

@@ -18,7 +18,9 @@ import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
 import 'module_detail_screen.dart';
 import 'label_printing.dart';
+import '../../../core/pdf/receipt_pdf.dart';
 import 'module_form_screen.dart';
+import 'sale_receipt.dart';
 
 /// A searchable, paged list for any module, with an add button when the
 /// person may create records.
@@ -274,6 +276,20 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                   autoUuid: module.autoUuid,
                   submit: (repo, body) =>
                       repo.send('POST', module.path, body).then((_) {}),
+                  submitAndPrint: module.id == 'sales' &&
+                          user.featureEnabled('sale_receipts')
+                      ? (repo, body) async {
+                          final sale =
+                              await repo.send('POST', module.path, body);
+                          // The sale is saved; a printing problem must not
+                          // make the person save it a second time.
+                          try {
+                            await printSaleReceipt(ref, sale, ReceiptLayout.roll);
+                          } on Object {
+                            // Receipt can be printed again from the sale.
+                          }
+                        }
+                      : null,
                 ),
               ),
             )
