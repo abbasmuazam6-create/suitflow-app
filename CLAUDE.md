@@ -198,3 +198,10 @@ from the start or later, and credit sales / returns / stock write-offs.
   on disk; closing the app forgets it. A new screen that reloads on a refresh
   gesture must call `ref.read(resourceRepositoryProvider).clearCache()` first.
 - `FakeResourceRepository` counts `clearCalls`.
+
+## Android release build (done)
+
+- Release builds run R8; `android/app/proguard-rules.pro` keeps ML Kit's start-up
+  classes, without which the camera scan fails with "getClass() on a null object
+  reference" (only in release APKs, not `flutter run`). Keep the rules when
+  changing the build or the scanner package.
