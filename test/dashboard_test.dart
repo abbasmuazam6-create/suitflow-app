@@ -58,12 +58,38 @@ void main() {
       const ['sales.view_all', 'inventory.view', 'accounts.view'],
     );
 
-    expect(find.text('7,500'), findsOneWidget);
+    expect(find.text('PKR 7,500'), findsOneWidget);
     expect(find.byKey(const Key('stat-sales-month')), findsOneWidget);
-    expect(find.text('54,000'), findsWidgets);
+    expect(find.text('PKR 54,000'), findsWidgets);
     expect(find.byKey(const Key('stat-receivable')), findsOneWidget);
     expect(find.byKey(const Key('stat-warehouse')), findsOneWidget);
-    expect(find.text('180,000'), findsOneWidget);
+    expect(find.text('PKR 180,000'), findsWidgets);
+  });
+
+  testWidgets('the finished suits card shows counts and PKR value', (
+    tester,
+  ) async {
+    final withProduction = {
+      ...data,
+      'stock': {'in_warehouse': 40, 'with_representative': 12, 'sold': 30},
+      'production': {
+        'open_batches': 1,
+        'planned_suits': 20,
+        'finished_total': 90,
+        'finished_month': 25,
+      },
+    };
+    await openHome(
+      tester,
+      FakeResourceRepository(records: {'dashboard': withProduction}),
+      const ['sales.view_all', 'inventory.view', 'production.view'],
+    );
+
+    expect(find.byKey(const Key('suits-card')), findsOneWidget);
+    expect(find.text('52 ready to sell'), findsOneWidget);
+    expect(find.text('PKR 234,000'), findsOneWidget);
+    expect(find.textContaining('25 made this month'), findsOneWidget);
+    expect(find.textContaining('90 made in all'), findsOneWidget);
   });
 
   testWidgets('blocks the person may not see are left out', (tester) async {

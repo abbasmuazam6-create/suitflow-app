@@ -205,3 +205,12 @@ from the start or later, and credit sales / returns / stock write-offs.
   classes, without which the camera scan fails with "getClass() on a null object
   reference" (only in release APKs, not `flutter run`). Keep the rules when
   changing the build or the scanner package.
+
+## Business profile, branded header and dashboard figures (done)
+
+- `AuthUser.profile` (from `/auth/me` `business`) feeds `BrandedAppBar` (logo and
+  business name on every page) and `BusinessProfileScreen` (More group, needs
+  `settings.view` / `settings.manage`). The logo comes from `businessLogoProvider`.
+- Dashboard amounts all print through `_money` ("PKR 1,250" / Urdu "روپے"); the
+  "Finished suits" card shows ready-to-sell counts and value, where they are, and
+  `production.finished_month` / `finished_total`.

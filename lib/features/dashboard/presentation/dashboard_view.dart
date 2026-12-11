@@ -23,6 +23,10 @@ List<Map<String, dynamic>> _list(Object? value) => [
 
 int _int(Object? value) => value is num ? value.toInt() : 0;
 
+/// An amount of money with its currency, e.g. "PKR 1,250,000".
+String _money(AppStrings strings, num value) =>
+    '${strings.word('currency')} ${formatAmount(value)}';
+
 /// Everything the dashboard shows, drawn from the `GET dashboard` data. A
 /// block that is missing (no permission, option off) is simply left out.
 class DashboardView extends StatelessWidget {
@@ -54,7 +58,7 @@ class DashboardView extends StatelessWidget {
           icon: Icons.point_of_sale,
           color: colors.trading,
           label: strings.word('sales_month'),
-          value: formatAmount(_int(_map(sales['month'])?['total'])),
+          value: _money(strings, _int(_map(sales['month'])?['total'])),
           caption:
               '${_int(_map(sales['month'])?['count'])} ${strings.word('sales_count')}',
         ),
@@ -64,7 +68,7 @@ class DashboardView extends StatelessWidget {
           icon: Icons.account_balance_wallet_outlined,
           color: colors.stockAndAccounts,
           label: strings.word('receivable'),
-          value: formatAmount(_int(receivable['total'])),
+          value: _money(strings, _int(receivable['total'])),
           caption:
               '${_int(receivable['customers_owing'])} ${strings.word('customers_owing')}',
         ),
@@ -77,7 +81,7 @@ class DashboardView extends StatelessWidget {
           value: '${_int(stock['in_warehouse'])}',
           caption: stockValue == null
               ? null
-              : formatAmount(_int(stockValue['in_warehouse'])),
+              : _money(strings, _int(stockValue['in_warehouse'])),
         ),
       if (stock != null)
         StatTile(
@@ -88,7 +92,7 @@ class DashboardView extends StatelessWidget {
           value: '${_int(stock['with_representative'])}',
           caption: stockValue == null
               ? null
-              : formatAmount(_int(stockValue['with_representative'])),
+              : _money(strings, _int(stockValue['with_representative'])),
         ),
       if (recoveries != null)
         StatTile(
@@ -96,7 +100,7 @@ class DashboardView extends StatelessWidget {
           icon: Icons.payments_outlined,
           color: colors.stockAndAccounts,
           label: strings.word('collected_month'),
-          value: formatAmount(_int(recoveries['month'])),
+          value: _money(strings, _int(recoveries['month'])),
         ),
       if (expenses != null)
         StatTile(
@@ -104,7 +108,7 @@ class DashboardView extends StatelessWidget {
           icon: Icons.receipt_long_outlined,
           color: colors.manufacturing,
           label: strings.word('expenses_month'),
-          value: formatAmount(_int(expenses['month'])),
+          value: _money(strings, _int(expenses['month'])),
         ),
       if (purchases != null)
         StatTile(
@@ -112,9 +116,9 @@ class DashboardView extends StatelessWidget {
           icon: Icons.shopping_cart_outlined,
           color: colors.trading,
           label: strings.word('purchases_month'),
-          value: formatAmount(_int(purchases['month'])),
+          value: _money(strings, _int(purchases['month'])),
           caption:
-              '${strings.word('unpaid')} ${formatAmount(_int(purchases['unpaid']))}',
+              '${strings.word('unpaid')} ${_money(strings, _int(purchases['unpaid']))}',
         ),
       if (production != null)
         StatTile(
@@ -148,6 +152,10 @@ class DashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (sales != null) _hero(context, strings, colors, sales),
+        if (stock != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _suitsCard(context, strings, colors, stock, stockValue, production),
+        ],
         if (tiles.isNotEmpty) ...[
           SectionHeader(strings.word('overview')),
           _grid(tiles),
@@ -165,7 +173,7 @@ class DashboardView extends StatelessWidget {
               secondLabel: strings.word('credit'),
               secondValue: _int(split['credit']),
               secondColor: colors.manufacturing,
-              format: (v) => formatAmount(v),
+              format: (v) => _money(strings, v),
             ),
           ),
         ],
@@ -205,7 +213,7 @@ class DashboardView extends StatelessWidget {
                       topProducts.map((r) => _int(r['suits'])),
                     ),
                     color: colors.trading,
-                    caption: formatAmount(_int(row['revenue'])),
+                    caption: _money(strings, _int(row['revenue'])),
                   ),
               ],
             ),
@@ -222,7 +230,7 @@ class DashboardView extends StatelessWidget {
                 for (final row in topReps)
                   RankRow(
                     title: '${row['name']}',
-                    value: formatAmount(_int(row['total'])),
+                    value: _money(strings, _int(row['total'])),
                     share: _share(
                       _int(row['total']),
                       topReps.map((r) => _int(r['total'])),
@@ -242,7 +250,7 @@ class DashboardView extends StatelessWidget {
                 for (final row in topDebtors)
                   RankRow(
                     title: '${row['name']}',
-                    value: formatAmount(_int(row['balance'])),
+                    value: _money(strings, _int(row['balance'])),
                     share: _share(
                       _int(row['balance']),
                       topDebtors.map((r) => _int(r['balance'])),
@@ -282,7 +290,7 @@ class DashboardView extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          formatAmount(_int(row['total'])),
+                          _money(strings, _int(row['total'])),
                           style: theme.textTheme.titleSmall,
                         ),
                       ],
@@ -293,6 +301,143 @@ class DashboardView extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+
+  /// The suits at a glance: how many finished suits are ready to sell, where
+  /// they are and what they are worth.
+  Widget _suitsCard(
+    BuildContext context,
+    AppStrings strings,
+    DomainColors colors,
+    Map<String, dynamic> stock,
+    Map<String, dynamic>? value,
+    Map<String, dynamic>? production,
+  ) {
+    final theme = Theme.of(context);
+    final inWarehouse = _int(stock['in_warehouse']);
+    final withReps = _int(stock['with_representative']);
+    final ready = inWarehouse + withReps;
+    final readyValue = value == null
+        ? null
+        : _int(value['in_warehouse']) + _int(value['with_representative']);
+
+    Widget figure(String key, String label, String count, String? caption,
+        Color color) {
+      return Expanded(
+        child: Column(
+          key: Key(key),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              count,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            if (caption != null)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(caption, style: theme.textTheme.bodySmall),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return AppCard(
+      key: const Key('suits-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.checkroom_outlined, color: colors.stockAndAccounts),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  strings.word('finished_suits'),
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '$ready ${strings.word('ready_to_sell')}',
+            key: const Key('suits-ready'),
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (readyValue != null)
+            Text(
+              _money(strings, readyValue),
+              key: const Key('suits-ready-value'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: colors.stockAndAccounts,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              figure(
+                'suits-warehouse',
+                strings.word('in_warehouse'),
+                '$inWarehouse',
+                value == null ? null : _money(strings, _int(value['in_warehouse'])),
+                colors.stockAndAccounts,
+              ),
+              figure(
+                'suits-reps',
+                strings.word('with_representative'),
+                '$withReps',
+                value == null
+                    ? null
+                    : _money(strings, _int(value['with_representative'])),
+                colors.trading,
+              ),
+              figure(
+                'suits-sold',
+                strings.word('sold'),
+                '${_int(stock['sold'])}',
+                null,
+                colors.manufacturing,
+              ),
+            ],
+          ),
+          if (production != null) ...[
+            const Divider(height: AppSpacing.lg),
+            Row(
+              key: const Key('suits-made'),
+              children: [
+                Icon(Icons.precision_manufacturing_outlined,
+                    color: colors.manufacturing),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '${_int(production['finished_month'])} ${strings.word('made_this_month')}  |  ${_int(production['finished_total'])} ${strings.word('made_total')}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -354,7 +499,7 @@ class DashboardView extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                formatAmount(_int(today?['total'])),
+                _money(strings, _int(today?['total'])),
                 key: const Key('hero-total'),
                 style: theme.textTheme.displaySmall?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -384,7 +529,7 @@ class DashboardView extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                '${strings.word('week_total')}  ${formatAmount(week.fold<int>(0, (sum, day) => sum + _int(day['total'])))}',
+                '${strings.word('week_total')}  ${_money(strings, week.fold<int>(0, (sum, day) => sum + _int(day['total'])))}',
                 key: const Key('hero-week-total'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: AppColors.onHeaderMuted,
