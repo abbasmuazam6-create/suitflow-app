@@ -96,8 +96,6 @@ List<Override> fakeOverrides(
     resourceRepositoryProvider.overrideWithValue(
       resources ?? FakeResourceRepository(),
     ),
-    businessRepositoryProvider.overrideWithValue(FakeBusinessRepository()),
-    logoPickerProvider.overrideWithValue(FakeLogoPicker()),
   ];
 }
 

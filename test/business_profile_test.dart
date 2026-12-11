@@ -44,7 +44,7 @@ Future<(FakeBusinessRepository, FakeAuthRepository)> pumpScreen(
       overrides: [
         ...fakeOverrides(auth, FakeTokenStorage('t')),
         businessRepositoryProvider.overrideWithValue(business),
-        if (picker != null) logoPickerProvider.overrideWithValue(picker),
+        logoPickerProvider.overrideWithValue(picker ?? FakeLogoPicker()),
       ],
       child: MaterialApp(
         localizationsDelegates: const [
