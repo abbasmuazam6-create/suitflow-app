@@ -32,6 +32,9 @@ abstract final class AppColors {
   static const mint = Color(0xFFBFEBDD);
   static const mintDeep = Color(0xFF3FA7B8);
   static const darkNav = Color(0xFF1B2B3C);
+
+  /// A light wash of the bar's mint, for chips and quiet buttons.
+  static const mintSoft = Color(0x66BFEBDD);
   static const navSelected = Color(0xFF0A1330);
 
   static const headerGradient = LinearGradient(

@@ -237,3 +237,10 @@ from the start or later, and credit sales / returns / stock write-offs.
 - `buildLetterheadPdf` prints a blank A4 letterhead (header, watermark, footer);
   the business profile page has a "Print letterhead" button. A logo that cannot
   be decoded is left out, never an error. PDFs stay Latin only.
+
+## One look with the floating bar (done)
+
+- Chips (filters, choices, picked suits) and quiet/outlined buttons use the
+  bar's colours from the theme (`AppColors.mintSoft` / `mint` on light,
+  `darkNav` on dark, midnight ink, pill shapes, no outline). Set it in
+  `app_theme.dart` only; screens do not restyle chips or buttons.

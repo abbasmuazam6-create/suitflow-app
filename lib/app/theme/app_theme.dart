@@ -85,9 +85,16 @@ abstract final class AppTheme {
               : BorderSide.none,
         ),
       ),
+      // Chips and quiet buttons wear the floating bar's colours: mint on
+      // light, the bar's navy on dark, midnight ink, pill shaped.
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
-        side: BorderSide(color: scheme.outlineVariant),
+        side: BorderSide.none,
+        backgroundColor: isDark ? AppColors.darkNav : AppColors.mintSoft,
+        selectedColor: isDark ? AppColors.midnightEnd : AppColors.mint,
+        labelStyle: text.labelLarge?.copyWith(
+          color: isDark ? scheme.onSurface : AppColors.midnight,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -115,6 +122,9 @@ abstract final class AppTheme {
           padding: buttonPadding,
           textStyle: text.labelLarge,
           shape: const StadiumBorder(),
+          side: BorderSide.none,
+          backgroundColor: isDark ? AppColors.darkNav : AppColors.mintSoft,
+          foregroundColor: isDark ? scheme.onSurface : AppColors.midnight,
         ),
       ),
     );
