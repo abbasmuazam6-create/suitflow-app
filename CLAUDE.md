@@ -247,3 +247,11 @@ from the start or later, and credit sales / returns / stock write-offs.
 - Scanner (`BarcodeScanScreen`): an aiming frame with a line; a new code turns it
   green with a tick and the code (`scan-tick`), a repeat shows amber
   (`scan-dup`), and the last codes are listed as ticked chips.
+
+## Simpler home (done)
+
+- The 7-day bar chart is gone. Home reads top to bottom: greeting header,
+  quick-action chips, summary (`DashboardView(part: summary)`: today's sales with
+  yesterday / last 7 days / this month as plain PKR figures, then the finished
+  suits card), the module grid, then the details (`part: details`: overview
+  tiles, cash vs credit, stock, top products, debtors, recent sales).

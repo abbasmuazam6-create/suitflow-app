@@ -9,7 +9,6 @@ import '../../../core/widgets/rank_row.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/split_bar.dart';
 import '../../../core/widgets/stat_tile.dart';
-import '../../../core/widgets/tape_chart.dart';
 import '../../modules/domain/module_strings.dart';
 
 Map<String, dynamic>? _map(Object? value) =>
@@ -27,12 +26,22 @@ int _int(Object? value) => value is num ? value.toInt() : 0;
 String _money(AppStrings strings, num value) =>
     '${strings.word('currency')} ${formatAmount(value)}';
 
+/// Which part of the dashboard a [DashboardView] draws.
+enum DashboardPart { all, summary, details }
+
 /// Everything the dashboard shows, drawn from the `GET dashboard` data. A
 /// block that is missing (no permission, option off) is simply left out.
 class DashboardView extends StatelessWidget {
-  const DashboardView({super.key, required this.data});
+  const DashboardView({
+    super.key,
+    required this.data,
+    this.part = DashboardPart.all,
+  });
 
   final Map<String, dynamic> data;
+
+  /// Home shows the summary first, then the modules, then the details.
+  final DashboardPart part;
 
   @override
   Widget build(BuildContext context) {
@@ -148,19 +157,23 @@ class DashboardView extends StatelessWidget {
     final topReps = _list(reps?['top']);
     final recent = _list(sales?['recent']);
 
+    final summary = part != DashboardPart.details;
+    final details = part != DashboardPart.summary;
+    final split = _map(sales?['payment_split']);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (sales != null) _hero(context, strings, colors, sales),
-        if (stock != null) ...[
+        if (summary && sales != null) _hero(context, strings, colors, sales),
+        if (summary && stock != null) ...[
           const SizedBox(height: AppSpacing.md),
           _suitsCard(context, strings, colors, stock, stockValue, production),
         ],
-        if (tiles.isNotEmpty) ...[
+        if (details && tiles.isNotEmpty) ...[
           SectionHeader(strings.word('overview')),
           _grid(tiles),
         ],
-        if (_map(sales?['payment_split']) case final split?) ...[
+        if (details && split != null) ...[
           SectionHeader(
             strings.word('cash_vs_credit'),
             trailing: strings.word('month'),
@@ -177,7 +190,7 @@ class DashboardView extends StatelessWidget {
             ),
           ),
         ],
-        if (stock != null && stock.isNotEmpty) ...[
+        if (details && stock != null && stock.isNotEmpty) ...[
           SectionHeader(strings.word('stock_by_status')),
           AppCard(
             child: Column(
@@ -196,7 +209,7 @@ class DashboardView extends StatelessWidget {
             ),
           ),
         ],
-        if (topProducts.isNotEmpty) ...[
+        if (details && topProducts.isNotEmpty) ...[
           SectionHeader(
             strings.word('top_products'),
             trailing: strings.word('month'),
@@ -219,7 +232,7 @@ class DashboardView extends StatelessWidget {
             ),
           ),
         ],
-        if (topReps.isNotEmpty) ...[
+        if (details && topReps.isNotEmpty) ...[
           SectionHeader(
             strings.word('top_representatives'),
             trailing: strings.word('month'),
@@ -242,7 +255,7 @@ class DashboardView extends StatelessWidget {
             ),
           ),
         ],
-        if (topDebtors.isNotEmpty) ...[
+        if (details && topDebtors.isNotEmpty) ...[
           SectionHeader(strings.word('top_debtors')),
           AppCard(
             child: Column(
@@ -261,7 +274,7 @@ class DashboardView extends StatelessWidget {
             ),
           ),
         ],
-        if (recent.isNotEmpty) ...[
+        if (details && recent.isNotEmpty) ...[
           SectionHeader(strings.word('recent_sales')),
           AppCard(
             child: Column(
@@ -468,6 +481,38 @@ class DashboardView extends StatelessWidget {
     return Column(children: rows);
   }
 
+  /// A small label and amount inside the hero card.
+  Widget _heroFigure(BuildContext context, String label, String value, Key key) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.onHeaderMuted,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: AppColors.onHeader,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _hero(
     BuildContext context,
     AppStrings strings,
@@ -515,25 +560,32 @@ class DashboardView extends StatelessWidget {
             ),
             if (week.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              TapeChart(
-                values: [for (final day in week) _int(day['total'])],
-                labels: [
-                  for (final day in week)
-                    '${day['date']}'.length >= 10
-                        ? '${day['date']}'.substring(8, 10)
-                        : '',
+              Row(
+                children: [
+                  _heroFigure(
+                    context,
+                    strings.word('yesterday'),
+                    week.length >= 2
+                        ? _money(strings, _int(week[week.length - 2]['total']))
+                        : '-',
+                    const Key('hero-yesterday'),
+                  ),
+                  _heroFigure(
+                    context,
+                    strings.word('week_total'),
+                    _money(
+                      strings,
+                      week.fold<int>(0, (sum, day) => sum + _int(day['total'])),
+                    ),
+                    const Key('hero-week-total'),
+                  ),
+                  _heroFigure(
+                    context,
+                    strings.word('month'),
+                    _money(strings, _int(_map(sales['month'])?['total'])),
+                    const Key('hero-month'),
+                  ),
                 ],
-                color: AppColors.amber,
-                tickColor: AppColors.onHeaderMuted,
-                labelColor: AppColors.onHeaderMuted,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                '${strings.word('week_total')}  ${_money(strings, week.fold<int>(0, (sum, day) => sum + _int(day['total'])))}',
-                key: const Key('hero-week-total'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.onHeaderMuted,
-                ),
               ),
             ],
           ],

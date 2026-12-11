@@ -189,6 +189,7 @@ const _words = <String, List<String>>{
     'کیمرا شروع نہیں ہو سکا۔ کیمرا استعمال کرنے والی دوسری ایپس بند کر کے دوبارہ کوشش کریں۔',
   ],
   'torch': ['Torch', 'ٹارچ'],
+  'yesterday': ['Yesterday', 'کل'],
   'week_total': ['Last 7 days', 'پچھلے 7 دن'],
   'overview': ['Overview', 'جائزہ'],
   'sales_today': ['Sales today', 'آج کی فروخت'],

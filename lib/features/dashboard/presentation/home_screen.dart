@@ -213,7 +213,10 @@ class HomeScreen extends ConsumerWidget {
                       dashboard.when(
                         data: (data) => Padding(
                           padding: const EdgeInsets.only(top: AppSpacing.md),
-                          child: DashboardView(data: data),
+                          child: DashboardView(
+                            data: data,
+                            part: DashboardPart.summary,
+                          ),
                         ),
                         loading: () => const Padding(
                           padding: EdgeInsets.all(AppSpacing.lg),
@@ -245,6 +248,8 @@ class HomeScreen extends ConsumerWidget {
                         )
                       else
                         _sectionGrid(context, user, sections, colors),
+                      if (dashboard.value case final data?)
+                        DashboardView(data: data, part: DashboardPart.details),
                       // Room for the floating bar.
                       const SizedBox(height: AppSizes.navHeight),
                     ],

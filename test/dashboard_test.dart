@@ -92,6 +92,20 @@ void main() {
     expect(find.textContaining('90 made in all'), findsOneWidget);
   });
 
+  testWidgets('home shows plain figures instead of a bar chart', (tester) async {
+    await openHome(
+      tester,
+      FakeResourceRepository(records: {'dashboard': data}),
+      const ['sales.view_all', 'inventory.view', 'accounts.view'],
+    );
+
+    expect(find.byKey(const Key('hero-yesterday')), findsOneWidget);
+    expect(find.text('PKR 6,000'), findsOneWidget);
+    expect(find.byKey(const Key('hero-week-total')), findsOneWidget);
+    expect(find.text('PKR 28,000'), findsOneWidget);
+    expect(find.byKey(const Key('hero-month')), findsOneWidget);
+  });
+
   testWidgets('blocks the person may not see are left out', (tester) async {
     await openHome(
       tester,
