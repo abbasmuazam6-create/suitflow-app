@@ -244,3 +244,6 @@ from the start or later, and credit sales / returns / stock write-offs.
   bar's colours from the theme (`AppColors.mintSoft` / `mint` on light,
   `darkNav` on dark, midnight ink, pill shapes, no outline). Set it in
   `app_theme.dart` only; screens do not restyle chips or buttons.
+- Scanner (`BarcodeScanScreen`): an aiming frame with a line; a new code turns it
+  green with a tick and the code (`scan-tick`), a repeat shows amber
+  (`scan-dup`), and the last codes are listed as ticked chips.

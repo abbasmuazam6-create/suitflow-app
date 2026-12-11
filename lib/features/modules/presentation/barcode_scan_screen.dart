@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_button.dart';
@@ -25,8 +28,26 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
   late final List<String> _codes = [...widget.initial];
   late final Set<String> _seen = {...widget.initial};
 
+  /// The last thing the camera saw: a new code (green tick) or one already
+  /// scanned (amber), shown briefly on the aiming frame.
+  String? _flashCode;
+  bool _flashNew = true;
+  Timer? _flashTimer;
+
+  void _flash(String code, {required bool isNew}) {
+    _flashTimer?.cancel();
+    setState(() {
+      _flashCode = code;
+      _flashNew = isNew;
+    });
+    _flashTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _flashCode = null);
+    });
+  }
+
   @override
   void dispose() {
+    _flashTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -46,17 +67,16 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
   }
 
   void _onDetect(BarcodeCapture capture) {
-    var added = false;
     for (final barcode in capture.barcodes) {
       final value = barcode.rawValue?.trim();
-      if (value != null && value.isNotEmpty && _seen.add(value)) {
+      if (value == null || value.isEmpty) continue;
+      if (_seen.add(value)) {
         _codes.add(value);
-        added = true;
+        HapticFeedback.mediumImpact();
+        _flash(value, isNew: true);
+      } else if (_flashCode != value) {
+        _flash(value, isNew: false);
       }
-    }
-    if (added) {
-      HapticFeedback.mediumImpact();
-      setState(() {});
     }
   }
 
@@ -79,13 +99,23 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
       body: Column(
         children: [
           Expanded(
-            child: MobileScanner(
-              controller: _controller,
-              onDetect: _onDetect,
-              errorBuilder: (context, error, _) => _ScanProblem(
-                error: error,
-                onRetry: _restart,
-              ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MobileScanner(
+                  controller: _controller,
+                  onDetect: _onDetect,
+                  errorBuilder: (context, error, _) => _ScanProblem(
+                    error: error,
+                    onRetry: _restart,
+                  ),
+                ),
+                _ScanFrame(
+                  code: _flashCode,
+                  isNew: _flashNew,
+                  label: strings.word(_flashNew ? 'scan_added' : 'scan_duplicate'),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -100,9 +130,18 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
                   style: theme.textTheme.titleMedium,
                 ),
                 if (_codes.isNotEmpty)
-                  Text(
-                    _codes.reversed.take(3).join('  ·  '),
-                    style: theme.textTheme.bodyMedium,
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    children: [
+                      for (final code in _codes.reversed.take(4))
+                        Chip(
+                          avatar: const Icon(
+                            Icons.check_circle,
+                            color: AppColors.success,
+                          ),
+                          label: Text(code),
+                        ),
+                    ],
                   ),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
@@ -172,6 +211,86 @@ class _ScanProblem extends StatelessWidget {
               onPressed: onRetry,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The aiming frame over the camera. It is white while waiting, turns green
+/// with a tick and the code when a new barcode is read, and amber when the
+/// code was already scanned.
+class _ScanFrame extends StatelessWidget {
+  const _ScanFrame({
+    required this.code,
+    required this.isNew,
+    required this.label,
+  });
+
+  final String? code;
+  final bool isNew;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hit = code != null;
+    final color = !hit
+        ? AppColors.onHeader
+        : (isNew ? AppColors.success : AppColors.amber);
+
+    return IgnorePointer(
+      child: Center(
+        child: AnimatedContainer(
+          key: const Key('scan-frame'),
+          duration: const Duration(milliseconds: 150),
+          width: AppSizes.scanFrameWidth,
+          height: AppSizes.scanFrameHeight,
+          decoration: BoxDecoration(
+            color: hit ? color.withValues(alpha: 0.18) : null,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            border: Border.all(color: color, width: AppSizes.scanFrameBorder),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // The aiming line.
+              Container(
+                height: AppSizes.scanFrameBorder / 2,
+                margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                color: color,
+              ),
+              if (hit)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isNew ? Icons.check_circle : Icons.info_outline,
+                      key: Key(isNew ? 'scan-tick' : 'scan-dup'),
+                      color: color,
+                      size: AppSizes.scanTick,
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.midnight.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                      ),
+                      child: Text(
+                        '$label  $code',
+                        key: const Key('scan-flash-code'),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: AppColors.onHeader,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

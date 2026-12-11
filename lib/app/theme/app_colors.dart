@@ -26,6 +26,9 @@ abstract final class AppColors {
 
   /// Bright accents for charts, badges and the floating bar.
   static const amber = Color(0xFFFFB400);
+
+  /// A scan or save that worked.
+  static const success = Color(0xFF2E9E5B);
   static const coral = Color(0xFFF2766B);
   static const ember = Color(0xFFFF8A3D);
   static const rose = Color(0xFFD64C7F);

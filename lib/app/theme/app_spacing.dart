@@ -16,6 +16,12 @@ abstract final class AppRadii {
 }
 
 abstract final class AppSizes {
+  /// The scanner's aiming frame.
+  static const double scanFrameWidth = 280;
+  static const double scanFrameHeight = 160;
+  static const double scanFrameBorder = 4;
+  static const double scanTick = 56;
+
   /// Minimum height of buttons and inputs: large enough for a thumb.
   static const double touchTarget = 52;
 
