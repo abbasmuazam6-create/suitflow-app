@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suitflow_app/core/l10n/app_strings.dart';
 import 'package:suitflow_app/features/auth/domain/auth_user.dart';
+import 'package:suitflow_app/features/auth/presentation/auth_controller.dart';
 import 'package:suitflow_app/features/business/data/business_repository.dart';
 import 'package:suitflow_app/features/business/presentation/business_logo.dart';
 import 'package:suitflow_app/features/business/presentation/business_profile_screen.dart';
@@ -53,7 +54,13 @@ Future<(FakeBusinessRepository, FakeAuthRepository)> pumpScreen(
           GlobalWidgetsLocalizations.delegate,
         ],
         supportedLocales: AppStrings.supportedLocales,
-        home: screen,
+        // The real app shows a screen only once the person is signed in.
+        home: Consumer(
+          builder: (context, ref, _) =>
+              ref.watch(authControllerProvider).hasValue
+                  ? screen
+                  : const SizedBox.shrink(),
+        ),
       ),
     ),
   );
