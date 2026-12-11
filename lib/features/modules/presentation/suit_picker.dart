@@ -73,17 +73,15 @@ class SuitPicker extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => SuitListSheet(
-        selectedIds: {for (final item in _items) item['id'] as int},
+        selected: _items,
         status: status,
         representativeId: representativeId,
       ),
     );
     if (picked == null) return;
-    final byId = {for (final item in _items) item['id'] as int: item};
-    for (final item in picked) {
-      byId[item['id'] as int] = Map<String, Object?>.from(item);
-    }
-    _emit(_lines, _codes, byId.values.toList());
+    _emit(_lines, _codes, [
+      for (final item in picked) Map<String, Object?>.from(item),
+    ]);
   }
 
   void _setQuantity(int index, int quantity) {

@@ -14,13 +14,14 @@ import '../domain/module_strings.dart';
 class SuitListSheet extends ConsumerStatefulWidget {
   const SuitListSheet({
     super.key,
-    this.selectedIds = const {},
+    this.selected = const [],
     this.status = 'in_warehouse',
     this.representativeId,
   });
 
-  /// Suits that are already chosen; they start ticked.
-  final Set<int> selectedIds;
+  /// Suits that are already chosen (`id`, `barcode`, `product`); they start
+  /// ticked and come back unless the person unticks them.
+  final List<Map<String, Object?>> selected;
   final String status;
   final int? representativeId;
 
@@ -43,6 +44,9 @@ class _SuitListSheetState extends ConsumerState<SuitListSheet> {
   @override
   void initState() {
     super.initState();
+    for (final item in widget.selected) {
+      _picked[item['id'] as int] = Map<String, dynamic>.from(item);
+    }
     _load(reset: true);
   }
 
@@ -73,12 +77,6 @@ class _SuitListSheetState extends ConsumerState<SuitListSheet> {
         _page = page.currentPage;
         _more = page.hasMore;
         _loading = false;
-        for (final item in page.items) {
-          final id = item['id'];
-          if (id is int && widget.selectedIds.contains(id)) {
-            _picked.putIfAbsent(id, () => _brief(item));
-          }
-        }
       });
     } catch (_) {
       if (!mounted) return;
@@ -149,27 +147,23 @@ class _SuitListSheetState extends ConsumerState<SuitListSheet> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: Row(
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     for (final status in const [
                       'in_warehouse',
                       'with_representative',
                     ])
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          end: AppSpacing.sm,
-                        ),
-                        child: ChoiceChip(
-                          key: Key('suit-status-$status'),
-                          label: Text(strings.word(status)),
-                          selected: _status == status,
-                          onSelected: (_) {
-                            _status = status;
-                            _load(reset: true);
-                          },
-                        ),
+                      ChoiceChip(
+                        key: Key('suit-status-$status'),
+                        label: Text(strings.word(status)),
+                        selected: _status == status,
+                        onSelected: (_) {
+                          _status = status;
+                          _load(reset: true);
+                        },
                       ),
-                    const Spacer(),
                     TextButton(
                       key: const Key('suit-list-select-shown'),
                       onPressed: _items.isEmpty ? null : _selectShown,
