@@ -158,6 +158,7 @@ const _words = <String, List<String>>{
   'suit_selection': ['Suits', 'سوٹ'],
   'add_product': ['Add product', 'مصنوع شامل کریں'],
   'scan': ['Scan', 'اسکین کریں'],
+  'print_letterhead': ['Print letterhead', 'لیٹر ہیڈ پرنٹ کریں'],
   'pick_from_list': ['Pick from list', 'فہرست سے چنیں'],
   'select_shown': ['Select shown', 'دکھائے گئے چنیں'],
   'no_suits': ['No suits found', 'کوئی سوٹ نہیں ملا'],

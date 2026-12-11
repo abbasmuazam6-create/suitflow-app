@@ -37,13 +37,14 @@ Future<(FakeBusinessRepository, FakeAuthRepository)> pumpScreen(
   required AuthUser user,
   Widget screen = const BusinessProfileScreen(),
   FakeLogoPicker? picker,
+  FakePdfOutput? pdf,
 }) async {
   final business = FakeBusinessRepository();
   final auth = FakeAuthRepository(user: user);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...fakeOverrides(auth, FakeTokenStorage('t')),
+        ...fakeOverrides(auth, FakeTokenStorage('t'), null, pdf),
         businessRepositoryProvider.overrideWithValue(business),
         logoPickerProvider.overrideWithValue(picker ?? FakeLogoPicker()),
       ],

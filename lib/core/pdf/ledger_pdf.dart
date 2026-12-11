@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../utils/format.dart';
+import 'pdf_brand.dart';
 
 /// A printable account statement. [data] is the ledger JSON from the API:
 /// `balance`, `opening_balance` and `entries` (date, type, debit, credit,
@@ -13,6 +14,7 @@ Future<Uint8List> buildLedgerPdf({
   required String subtitle,
   required Map<String, dynamic> data,
   required String balanceLabel,
+  PdfBrand? brand,
 }) async {
   final document = pw.Document();
   final entries = [
@@ -24,11 +26,18 @@ Future<Uint8List> buildLedgerPdf({
 
   document.addPage(
     pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(28),
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        buildBackground: (context) => watermark(brand),
+      ),
       header: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
+          if (brand != null) ...[
+            brandHeader(brand, logoSize: 44, nameSize: 13),
+            pw.Divider(thickness: 1),
+          ],
           pw.Text(
             _ascii(title),
             style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
@@ -37,12 +46,17 @@ Future<Uint8List> buildLedgerPdf({
           pw.SizedBox(height: 10),
         ],
       ),
-      footer: (context) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: pw.Text(
-          '${context.pageNumber} / ${context.pagesCount}',
-          style: const pw.TextStyle(fontSize: 8),
-        ),
+      footer: (context) => pw.Column(
+        children: [
+          if (noteFooter(brand) case final note?) note,
+          pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.Text(
+              '${context.pageNumber} / ${context.pagesCount}',
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+          ),
+        ],
       ),
       build: (context) => [
         pw.TableHelper.fromTextArray(

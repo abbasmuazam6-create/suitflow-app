@@ -14,6 +14,7 @@ import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
+import '../../business/data/pdf_brand_loader.dart';
 import '../../business/presentation/business_logo.dart';
 
 /// A customer's or supplier's account: the balance up top, then every entry
@@ -88,6 +89,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
       subtitle: isoDate(DateTime.now()),
       data: data,
       balanceLabel: _balanceCaption(const AppStrings(Locale('en')), balance),
+      brand: await loadPdfBrand(ref),
     );
     await ref.read(pdfOutputProvider).show(bytes, 'ledger-${_name()}.pdf');
   }

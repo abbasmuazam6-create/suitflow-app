@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/pdf/pdf_brand.dart';
+import '../../../core/pdf/pdf_output.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../modules/domain/module_strings.dart';
 import '../data/business_repository.dart';
+import '../data/pdf_brand_loader.dart';
 import '../domain/business_profile.dart';
 import 'business_logo.dart';
 
@@ -173,6 +176,13 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppButton(
+                      key: const Key('print-letterhead'),
+                      label: strings.word('print_letterhead'),
+                      quiet: true,
+                      onPressed: _printLetterhead,
+                    ),
                   ],
                 ),
               ),
@@ -192,6 +202,15 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
         ),
       ),
     );
+  }
+
+  /// A blank A4 page with the business's header, a faint logo watermark and
+  /// the footer note, to print on.
+  Future<void> _printLetterhead() async {
+    final brand = await loadPdfBrand(ref);
+    if (brand == null) return;
+    final bytes = await buildLetterheadPdf(brand);
+    await ref.read(pdfOutputProvider).show(bytes, 'letterhead.pdf');
   }
 
   Widget _logoCard(

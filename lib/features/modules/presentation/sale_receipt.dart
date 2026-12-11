@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/pdf/pdf_output.dart';
 import '../../../core/pdf/receipt_pdf.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../business/data/pdf_brand_loader.dart';
 
 /// Builds the receipt of a sale (as the API returns it, with its items) and
 /// opens the print sheet.
@@ -37,6 +38,7 @@ Future<void> printSaleReceipt(
     total: (sale['total'] as num?)?.toInt() ?? 0,
     paid: (sale['paid'] as num?)?.toInt() ?? 0,
     note: sale['note'] as String?,
+    brand: await loadPdfBrand(ref),
   );
   final bytes = await buildReceiptPdf(data, layout: layout);
   await ref.read(pdfOutputProvider).show(bytes, 'receipt-${sale['id']}.pdf');

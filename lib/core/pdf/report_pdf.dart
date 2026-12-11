@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'pdf_brand.dart';
+
 /// One block of a printed report: a table (headers and rows) or a two-column
 /// list of figures (rows of label and value).
 class PdfSection {
@@ -34,6 +36,7 @@ Future<Uint8List> buildReportPdf({
   required String period,
   required String generatedOn,
   required List<PdfSection> sections,
+  PdfBrand? brand,
 }) async {
   final document = pw.Document();
   final wide = sections.any((s) => s.headers.length > 6);
@@ -73,15 +76,22 @@ Future<Uint8List> buildReportPdf({
 
   document.addPage(
     pw.MultiPage(
-      pageFormat: wide ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(28),
+      pageTheme: pw.PageTheme(
+        pageFormat: wide ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(28),
+        buildBackground: (context) => watermark(brand),
+      ),
       header: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text(
-            _plain(business),
-            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
-          ),
+          if (brand != null)
+            brandHeader(brand, logoSize: 44, nameSize: 13)
+          else
+            pw.Text(
+              _plain(business),
+              style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+            ),
+          pw.SizedBox(height: 6),
           pw.Text(
             _plain(title),
             style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
@@ -93,12 +103,17 @@ Future<Uint8List> buildReportPdf({
           pw.Divider(thickness: 1),
         ],
       ),
-      footer: (context) => pw.Align(
-        alignment: pw.Alignment.centerRight,
-        child: pw.Text(
-          'Page ${context.pageNumber} of ${context.pagesCount}',
-          style: const pw.TextStyle(fontSize: 8),
-        ),
+      footer: (context) => pw.Column(
+        children: [
+          if (noteFooter(brand) case final note?) note,
+          pw.Align(
+            alignment: pw.Alignment.centerRight,
+            child: pw.Text(
+              'Page ${context.pageNumber} of ${context.pagesCount}',
+              style: const pw.TextStyle(fontSize: 8),
+            ),
+          ),
+        ],
       ),
       build: (context) => [
         for (final section in sections) ...[

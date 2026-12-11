@@ -225,3 +225,15 @@ from the start or later, and credit sales / returns / stock write-offs.
   suits are ticked in a list (already returned ones are locked), with Scan when
   barcodes are on. `ModuleFormScreen.record` carries the sale.
 - Text fields for new barcodes (purchases, batch completion) have a scan button.
+
+## Branded PDFs and letterhead (done)
+
+- `PdfBrand` (`lib/core/pdf/pdf_brand.dart`) carries the business name, contact
+  lines, tax number, footer note and logo; `loadPdfBrand(ref)` builds it from
+  `AuthUser.profile` and `businessLogoProvider`. Reports, ledgers and receipts
+  take an optional `brand`: logo and details in the header, the footer note, and
+  a faint logo watermark on A4 pages. The 80 mm roll shows a small logo and the
+  details but no watermark.
+- `buildLetterheadPdf` prints a blank A4 letterhead (header, watermark, footer);
+  the business profile page has a "Print letterhead" button. A logo that cannot
+  be decoded is left out, never an error. PDFs stay Latin only.

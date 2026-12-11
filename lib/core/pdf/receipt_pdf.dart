@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../utils/format.dart';
+import 'pdf_brand.dart';
 
 /// The two receipt layouts: a narrow till roll and a full A4 invoice.
 enum ReceiptLayout { roll, a4 }
@@ -35,7 +36,11 @@ class ReceiptData {
     this.customer,
     this.paymentType,
     this.note,
+    this.brand,
   });
+
+  /// Logo, contact lines and footer note of the business, when known.
+  final PdfBrand? brand;
 
   final String business;
   final String number;
@@ -139,6 +144,18 @@ void _addRoll(pw.Document document, ReceiptData data) {
       build: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
+          if (data.brand?.image != null)
+            pw.Center(
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 4),
+                child: pw.Image(
+                  data.brand!.image!,
+                  width: 44,
+                  height: 44,
+                  fit: pw.BoxFit.contain,
+                ),
+              ),
+            ),
           pw.Center(
             child: pw.Text(
               _plain(data.business),
@@ -150,6 +167,14 @@ void _addRoll(pw.Document document, ReceiptData data) {
               ),
             ),
           ),
+          for (final line in [
+            data.brand?.addressLine,
+            data.brand?.contactLine,
+            data.brand?.taxLine,
+          ].whereType<String>())
+            pw.Center(
+              child: pw.Text(line, textAlign: pw.TextAlign.center, style: muted),
+            ),
           pw.SizedBox(height: 2),
           pw.Center(child: pw.Text('SALE RECEIPT', style: muted)),
           rule,
@@ -258,6 +283,10 @@ void _addRoll(pw.Document document, ReceiptData data) {
           pw.Center(
             child: pw.Text('Goods once sold are returned as agreed.', style: muted),
           ),
+          if (noteFooter(data.brand, style: muted) case final note?) ...[
+            pw.SizedBox(height: 3),
+            pw.Center(child: note),
+          ],
         ],
       ),
     ),
@@ -324,13 +353,24 @@ void _addInvoice(pw.Document document, ReceiptData data) {
 
   document.addPage(
     pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 46),
-      footer: (context) => pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 46),
+        buildBackground: (context) => watermark(data.brand),
+      ),
+      footer: (context) => pw.Column(
         children: [
-          pw.Text('${_plain(data.business)}  |  Receipt #${data.number}', style: muted),
-          pw.Text('Page ${context.pageNumber} of ${context.pagesCount}', style: muted),
+          if (noteFooter(data.brand, style: muted) case final note?) ...[
+            note,
+            pw.SizedBox(height: 4),
+          ],
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text('${_plain(data.business)}  |  Receipt #${data.number}', style: muted),
+              pw.Text('Page ${context.pageNumber} of ${context.pagesCount}', style: muted),
+            ],
+          ),
         ],
       ),
       build: (context) => [
@@ -343,14 +383,41 @@ void _addInvoice(pw.Document document, ReceiptData data) {
           child: pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
-              pw.Expanded(
-                child: pw.Text(
-                  _plain(data.business),
-                  style: pw.TextStyle(
-                    fontSize: 20,
-                    fontWeight: pw.FontWeight.bold,
+              if (data.brand?.image != null) ...[
+                pw.Container(
+                  width: 54,
+                  height: 54,
+                  padding: const pw.EdgeInsets.all(4),
+                  decoration: const pw.BoxDecoration(
                     color: _white,
+                    borderRadius: pw.BorderRadius.all(pw.Radius.circular(5)),
                   ),
+                  child: pw.Image(data.brand!.image!, fit: pw.BoxFit.contain),
+                ),
+                pw.SizedBox(width: 12),
+              ],
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      _plain(data.business),
+                      style: pw.TextStyle(
+                        fontSize: 20,
+                        fontWeight: pw.FontWeight.bold,
+                        color: _white,
+                      ),
+                    ),
+                    for (final line in [
+                      data.brand?.addressLine,
+                      data.brand?.contactLine,
+                      data.brand?.taxLine,
+                    ].whereType<String>())
+                      pw.Text(
+                        line,
+                        style: const pw.TextStyle(fontSize: 8.5, color: _white),
+                      ),
+                  ],
                 ),
               ),
               pw.Column(

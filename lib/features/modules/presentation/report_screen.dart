@@ -16,6 +16,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_strings.dart';
 import '../domain/report_model.dart';
 import 'report_visuals.dart';
+import '../../business/data/pdf_brand_loader.dart';
 import '../../business/presentation/business_logo.dart';
 
 /// Loads one report from [path] and shows it as figure cards and charts (the
@@ -127,6 +128,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       period: _period,
       generatedOn: todayIso(),
       sections: sections,
+      brand: await loadPdfBrand(ref),
     );
     await ref.read(pdfOutputProvider).show(bytes, '${widget.title}.pdf');
   }
