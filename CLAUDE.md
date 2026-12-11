@@ -214,3 +214,14 @@ from the start or later, and credit sales / returns / stock write-offs.
 - Dashboard amounts all print through `_money` ("PKR 1,250" / Urdu "روپے"); the
   "Finished suits" card shows ready-to-sell counts and value, where they are, and
   `production.finished_month` / `finished_total`.
+
+## Picking suits: scan or list (done)
+
+- `SuitPicker` (sales, distributions) always offers "Pick from list"
+  (`SuitListSheet`: searchable `stock-items`, status chips, tick many, load
+  more); ticked suits go out as `stock_item_ids` (a suit also scanned is sent
+  once). Scan, range and paste still need `barcode_labels`.
+- A sale return uses `FieldType.saleItems` (`SaleItemsPicker`): the sale's own
+  suits are ticked in a list (already returned ones are locked), with Scan when
+  barcodes are on. `ModuleFormScreen.record` carries the sale.
+- Text fields for new barcodes (purchases, batch completion) have a scan button.

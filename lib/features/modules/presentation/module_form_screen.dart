@@ -14,6 +14,8 @@ import '../domain/field_limits.dart';
 import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
 import '../domain/modules.dart';
+import 'barcode_scan_screen.dart';
+import 'sale_items_picker.dart';
 import 'suit_picker.dart';
 import '../../business/presentation/business_logo.dart';
 
@@ -26,6 +28,7 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
     required this.fields,
     required this.submit,
     this.initial = const {},
+    this.record = const {},
     this.preset = const {},
     this.autoUuid = false,
     this.submitAndPrint,
@@ -37,6 +40,9 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
   /// Sends the finished body to the API. Throw [ApiException] to show errors.
   final Future<void> Function(ResourceRepository repository, Map<String, dynamic> body)
       submit;
+
+  /// The record an action works on (a sale's suits for a return).
+  final Map<String, dynamic> record;
 
   /// Starting values, keyed by field key.
   final Map<String, Object?> initial;
@@ -59,6 +65,9 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
 class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
   late final Map<String, Object?> _values;
   final Map<String, String> _errors = {};
+
+  /// Bumped when a scan rewrites a text field, so it shows the new text.
+  final Map<String, int> _listVersion = {};
   String? _message;
   bool _busy = false;
   bool _printing = false;
@@ -285,7 +294,8 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
 
     for (final field in widget.fields) {
       if (!_visible(field)) continue;
-      if (field.type == FieldType.suitPicker) {
+      if (field.type == FieldType.suitPicker ||
+          field.type == FieldType.saleItems) {
         flush();
         cards
           ..add(AppCard(child: _fieldWidget(strings, field)))
@@ -439,7 +449,31 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
           error: _errors['items'] ?? _errors['lines'] ?? _errors['barcodes'] ?? error,
           value: _values[field.key],
           barcodesEnabled: user?.featureEnabled('barcode_labels') ?? false,
+          status: _values['type'] == 'return'
+              ? 'with_representative'
+              : 'in_warehouse',
+          representativeId: _values['representative_id'] is int
+              ? _values['representative_id'] as int
+              : null,
           onChanged: (value) => setState(() => _values[field.key] = value),
+        );
+      case FieldType.saleItems:
+        final user = ref.read(authControllerProvider).value;
+        return SaleItemsPicker(
+          key: Key('field-${field.key}'),
+          label: label,
+          error: _errors[field.key] ?? error,
+          items: [
+            for (final item in (widget.record['items'] as List? ?? const []))
+              if (item is Map) Map<String, dynamic>.from(item),
+          ],
+          selected: {
+            for (final id in (_values[field.key] as List? ?? const []))
+              if (id is int) id,
+          },
+          scanEnabled: user?.featureEnabled('barcode_labels') ?? false,
+          onChanged: (ids) =>
+              setState(() => _values[field.key] = ids.toList()),
         );
       case FieldType.text:
       case FieldType.multiline:
@@ -453,8 +487,11 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
             field.type == FieldType.decimal;
         final lines = field.type == FieldType.multiline ||
             field.type == FieldType.textList;
+        final version = _listVersion[field.key] ?? 0;
         return TextFormField(
-          key: Key('field-${field.key}'),
+          key: Key(
+            version == 0 ? 'field-${field.key}' : 'field-${field.key}-$version',
+          ),
           initialValue: _values[field.key] == null ? '' : '${_values[field.key]}',
           obscureText: field.secret || field.key == 'password',
           minLines: lines ? 2 : 1,
@@ -466,10 +503,34 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
             field.type,
             secret: field.secret || field.key == 'password',
           ),
-          decoration: InputDecoration(labelText: label, errorText: error),
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: error,
+            suffixIcon: field.type == FieldType.textList
+                ? IconButton(
+                    key: Key('scan-${field.key}'),
+                    tooltip: strings.word('scan'),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    onPressed: () => _scanInto(field),
+                  )
+                : null,
+          ),
           onChanged: (text) => _values[field.key] = text,
         );
     }
+  }
+
+  /// Codes scanned with the camera are added to a barcode text field.
+  Future<void> _scanInto(FieldSpec field) async {
+    final current = FormBody.splitList('${_values[field.key] ?? ''}');
+    final codes = await Navigator.of(context).push<List<String>>(
+      MaterialPageRoute(builder: (_) => BarcodeScanScreen(initial: current)),
+    );
+    if (codes == null || !mounted) return;
+    setState(() {
+      _values[field.key] = codes.join('\n');
+      _listVersion[field.key] = (_listVersion[field.key] ?? 0) + 1;
+    });
   }
 
   Future<void> _pickDate(FieldSpec field) async {

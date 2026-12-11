@@ -9,6 +9,7 @@ import '../domain/barcode_range.dart';
 import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
 import 'barcode_scan_screen.dart';
+import 'suit_list_sheet.dart';
 
 /// Chooses suits for a sale or a hand-out without typing hundreds of codes:
 /// add a product and set how many (the oldest suits are taken), and, only when
@@ -21,7 +22,14 @@ class SuitPicker extends ConsumerWidget {
     required this.onChanged,
     required this.barcodesEnabled,
     this.error,
+    this.status = 'in_warehouse',
+    this.representativeId,
   });
+
+  /// Which suits the list offers first, and (for suits with a representative)
+  /// whose.
+  final String status;
+  final int? representativeId;
 
   final String label;
   final String? error;
@@ -41,12 +49,42 @@ class SuitPicker extends ConsumerWidget {
             '$code',
       ];
 
+  List<Map<String, Object?>> get _items => [
+        if (value is Map)
+          for (final item in ((value as Map)['items'] as List? ?? const []))
+            if (item is Map) Map<String, Object?>.from(item),
+      ];
+
   int get _total =>
       _lines.fold<int>(0, (sum, l) => sum + (l['quantity'] as int? ?? 0)) +
-      _codes.length;
+      _codes.length +
+      _items.length;
 
-  void _emit(List<Map<String, Object?>> lines, List<String> codes) =>
-      onChanged({'lines': lines, 'barcodes': codes});
+  void _emit(
+    List<Map<String, Object?>> lines,
+    List<String> codes, [
+    List<Map<String, Object?>>? items,
+  ]) =>
+      onChanged({'lines': lines, 'barcodes': codes, 'items': items ?? _items});
+
+  Future<void> _pickFromList(BuildContext context) async {
+    final picked = await showModalBottomSheet<List<Map<String, dynamic>>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => SuitListSheet(
+        selectedIds: {for (final item in _items) item['id'] as int},
+        status: status,
+        representativeId: representativeId,
+      ),
+    );
+    if (picked == null) return;
+    final byId = {for (final item in _items) item['id'] as int: item};
+    for (final item in picked) {
+      byId[item['id'] as int] = Map<String, Object?>.from(item);
+    }
+    _emit(_lines, _codes, byId.values.toList());
+  }
 
   void _setQuantity(int index, int quantity) {
     final lines = _lines;
@@ -154,12 +192,18 @@ class SuitPicker extends ConsumerWidget {
     if (typed.isNotEmpty) _emit(_lines, {..._codes, ...typed}.toList());
   }
 
+  static String _chipLabel(Map<String, Object?> item) {
+    final code = '${item['barcode'] ?? ''}';
+    return code.isNotEmpty ? code : '${item['product'] ?? ''} #${item['id']}';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final lines = _lines;
     final codes = _codes;
+    final items = _items;
 
     return Card(
       child: Padding(
@@ -224,6 +268,12 @@ class SuitPicker extends ConsumerWidget {
                   label: Text(strings.word('add_product')),
                   onPressed: () => _addProduct(context, ref),
                 ),
+                OutlinedButton.icon(
+                  key: const Key('suit-list'),
+                  icon: const Icon(Icons.checklist),
+                  label: Text(strings.word('pick_from_list')),
+                  onPressed: () => _pickFromList(context),
+                ),
                 if (barcodesEnabled) ...[
                   OutlinedButton.icon(
                     key: const Key('suit-scan'),
@@ -246,6 +296,26 @@ class SuitPicker extends ConsumerWidget {
                 ],
               ],
             ),
+            if (items.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.xs,
+                children: [
+                  for (final item in items.take(12))
+                    InputChip(
+                      key: Key('suit-picked-${item['id']}'),
+                      label: Text(_chipLabel(item)),
+                      onDeleted: () => _emit(
+                        lines,
+                        codes,
+                        [...items]..removeWhere((i) => i['id'] == item['id']),
+                      ),
+                    ),
+                  if (items.length > 12)
+                    Chip(label: Text('+${items.length - 12}')),
+                ],
+              ),
+            ],
             if (codes.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Row(

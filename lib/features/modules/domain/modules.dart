@@ -93,7 +93,7 @@ abstract final class Modules {
             fields: const [
               FieldSpec('returned_on', type: _date, required: true, today: true),
               FieldSpec('sale_item_ids',
-                  type: FieldType.intList, required: true),
+                  type: FieldType.saleItems, required: true),
               FieldSpec('refund_amount', type: FieldType.money),
               FieldSpec('note', type: FieldType.multiline),
             ],

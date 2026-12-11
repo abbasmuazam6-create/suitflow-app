@@ -36,6 +36,10 @@ enum FieldType {
   /// Suits chosen by product and quantity, and (when the business uses
   /// barcodes) by scanning or typing codes. Sent as `lines` and `barcodes`.
   suitPicker,
+
+  /// The suits of the sale being acted on (taken from its `items`), ticked or
+  /// scanned. Sent as a list of sale item ids.
+  saleItems,
 }
 
 /// One field of a module form. Which fields appear is data: a field can need a

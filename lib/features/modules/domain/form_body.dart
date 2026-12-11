@@ -39,6 +39,9 @@ abstract final class FormBody {
       case FieldType.intList:
         final list = splitInts('$raw');
         return list.isEmpty ? null : list;
+      case FieldType.saleItems:
+        final ids = raw is Iterable ? [for (final id in raw) if (id is int) id] : <int>[];
+        return ids.isEmpty ? null : ids;
       case FieldType.suitPicker:
         if (raw is! Map) return null;
         final lines = [
@@ -46,14 +49,23 @@ abstract final class FormBody {
             if (line is Map && (line['quantity'] as int? ?? 0) > 0)
               {'product_id': line['product_id'], 'quantity': line['quantity']},
         ];
+        final picked = [
+          for (final item in (raw['items'] as List? ?? const []))
+            if (item is Map && item['id'] is int) item,
+        ];
+        final ids = [for (final item in picked) item['id'] as int];
+        // A suit that is both ticked and scanned is sent once, by its id.
+        final ticked = {for (final item in picked) '${item['barcode']}'};
         final codes = [
           for (final code in (raw['barcodes'] as List? ?? const []))
-            if ('$code'.trim().isNotEmpty) '$code'.trim(),
+            if ('$code'.trim().isNotEmpty && !ticked.contains('$code'.trim()))
+              '$code'.trim(),
         ];
-        if (lines.isEmpty && codes.isEmpty) return null;
+        if (lines.isEmpty && codes.isEmpty && ids.isEmpty) return null;
         return {
           if (lines.isNotEmpty) 'lines': lines,
           if (codes.isNotEmpty) 'barcodes': codes,
+          if (ids.isNotEmpty) 'stock_item_ids': ids,
         };
       case FieldType.text:
       case FieldType.multiline:

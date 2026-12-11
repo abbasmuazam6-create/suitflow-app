@@ -262,6 +262,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
       ModuleFormScreen(
         title: strings.actionLabel(action.id),
         fields: action.fields,
+        record: _item,
         preset: preset,
         autoUuid: action.autoUuid,
         submit: (repo, body) =>
