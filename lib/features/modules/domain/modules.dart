@@ -49,6 +49,7 @@ abstract final class Modules {
           FieldSpec('note', type: FieldType.multiline),
         ],
         autoUuid: true,
+        offline: true,
         title: (i, s) => joinParts([
           '#${i['id']}',
           i['customer'] is Map ? _name(i['customer']) : s.word('walk_in'),
@@ -90,6 +91,7 @@ abstract final class Modules {
             anyOf: const ['sales.return'],
             feature: 'sale_returns',
             autoUuid: true,
+            offline: true,
             fields: const [
               FieldSpec('returned_on', type: _date, required: true, today: true),
               FieldSpec('sale_item_ids',
@@ -117,6 +119,7 @@ abstract final class Modules {
           FieldSpec('note', type: FieldType.multiline),
         ],
         autoUuid: true,
+        offline: true,
         title: (i, s) => money(i['amount']),
         subtitle: (i, s) =>
             joinParts([text(i['received_on']), '#${i['customer_id']}']),

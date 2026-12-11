@@ -5,6 +5,7 @@ import 'package:suitflow_app/core/data/resource_repository.dart';
 import 'package:suitflow_app/core/network/api_exception.dart';
 import 'package:suitflow_app/core/pdf/pdf_output.dart';
 import 'package:suitflow_app/core/storage/language_storage.dart';
+import 'package:suitflow_app/core/storage/offline_store.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
 import 'package:suitflow_app/features/auth/domain/auth_user.dart';
@@ -93,6 +94,7 @@ List<Override> fakeOverrides(
     tokenStorageProvider.overrideWithValue(tokens),
     languageStorageProvider.overrideWithValue(FakeLanguageStorage()),
     pdfOutputProvider.overrideWithValue(pdf ?? FakePdfOutput()),
+    offlineStoreProvider.overrideWithValue(MemoryOfflineStore()),
     resourceRepositoryProvider.overrideWithValue(
       resources ?? FakeResourceRepository(),
     ),
@@ -243,6 +245,7 @@ class FakeResourceRepository implements ResourceRepository {
 AuthUser userWith(
   List<String> permissions, {
   Map<String, bool> features = const {},
+  int? representativeId,
 }) {
   return AuthUser(
     id: 5,
@@ -252,6 +255,7 @@ AuthUser userWith(
     roles: const ['Tester'],
     permissions: permissions,
     features: features,
+    representativeId: representativeId,
   );
 }
 
@@ -263,4 +267,18 @@ class FakePdfOutput implements PdfOutput {
   Future<void> show(Uint8List bytes, String filename) async {
     shown.add((bytes: bytes, name: filename));
   }
+}
+
+/// Keeps offline values in memory.
+class MemoryOfflineStore extends OfflineStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> remove(String key) async => values.remove(key);
 }

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
+import '../storage/offline_store.dart';
+import 'offline_read_repository.dart';
 
 /// One page of a paginated API list.
 class PagedResult {
@@ -210,7 +212,10 @@ class ApiResourceRepository implements ResourceRepository {
 
 final resourceRepositoryProvider = Provider<ResourceRepository>((ref) {
   return CachingResourceRepository(
-    ApiResourceRepository(ref.watch(apiClientProvider)),
+    OfflineReadRepository(
+      ApiResourceRepository(ref.watch(apiClientProvider)),
+      ref.watch(offlineStoreProvider),
+    ),
   );
 });
 

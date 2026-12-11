@@ -265,6 +265,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
         record: _item,
         preset: preset,
         autoUuid: action.autoUuid,
+        offlinePath: action.offline ? path : null,
         submit: (repo, body) =>
             repo.send(action.method, path, body).then((_) {}),
       ),

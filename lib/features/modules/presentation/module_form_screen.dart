@@ -18,6 +18,8 @@ import 'barcode_scan_screen.dart';
 import 'sale_items_picker.dart';
 import 'suit_picker.dart';
 import '../../business/presentation/business_logo.dart';
+import '../../offline/data/outbox_controller.dart';
+import '../../offline/domain/outbox_item.dart';
 
 /// One form for every module. The fields, who may see them and which business
 /// options they need all come from the module definition.
@@ -32,6 +34,8 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
     this.preset = const {},
     this.autoUuid = false,
     this.submitAndPrint,
+    this.offlinePath,
+    this.offlineMethod = 'POST',
   });
 
   final String title;
@@ -50,6 +54,11 @@ class ModuleFormScreen extends ConsumerStatefulWidget {
   /// Values added to the request that the person does not type.
   final Map<String, dynamic> preset;
   final bool autoUuid;
+
+  /// When set (and the person's queue is on), a save that fails for lack of
+  /// signal is kept on the phone and uploaded to this path later.
+  final String? offlinePath;
+  final String offlineMethod;
 
   /// When set, a second button saves and then runs this (printing the receipt).
   /// A failure after the save must not be thrown, or the person would save twice.
@@ -172,6 +181,8 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (error.statusCode == null && await _saveOffline(body)) return;
+      if (!mounted) return;
       setState(() {
         _busy = false;
         for (final entry in error.errors.entries) {
@@ -185,6 +196,41 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
                 : error.message);
       });
     }
+  }
+
+  /// No signal: keep the record on the phone, tell the person, and close.
+  /// Returns false when this form cannot be saved offline.
+  Future<bool> _saveOffline(Map<String, dynamic> body) async {
+    final user = ref.read(authControllerProvider).value;
+    final path = widget.offlinePath;
+    if (path == null || user == null || !user.offlineQueueEnabled) return false;
+    if (body['client_uuid'] == null) return false;
+
+    final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final date = body['sold_on'] ??
+        body['received_on'] ??
+        body['returned_on'] ??
+        '';
+    await ref.read(outboxProvider.notifier).enqueue(
+          OutboxItem(
+            id: '${body['client_uuid']}',
+            method: widget.offlineMethod,
+            path: path,
+            body: body,
+            label: '${widget.title}  $date'.trim(),
+            createdAt: DateTime.now(),
+          ),
+        );
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('saved-offline'),
+        content: Text(strings.word('saved_offline')),
+      ),
+    );
+    navigator.pop(true);
+    return true;
   }
 
   @override

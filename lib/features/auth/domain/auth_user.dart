@@ -10,6 +10,8 @@ class AuthUser {
     this.phone,
     this.businessName,
     this.profile,
+    this.representativeId,
+    this.source,
     this.isSuperAdmin = false,
     this.roles = const [],
     this.permissions = const [],
@@ -28,6 +30,8 @@ class AuthUser {
       profile: business is Map<String, dynamic>
           ? BusinessProfile.fromJson(business)
           : null,
+      representativeId: json['representative_id'] as int?,
+      source: json,
       isSuperAdmin: json['is_super_admin'] as bool? ?? false,
       roles: _strings(json['roles']),
       permissions: _strings(json['permissions']),
@@ -44,6 +48,18 @@ class AuthUser {
   /// The business's details and logo flag; null for a platform account.
   final BusinessProfile? profile;
   final bool isSuperAdmin;
+
+  /// The representative record this person is linked to, if any.
+  final int? representativeId;
+
+  /// The API's own JSON for this person, kept so the app can open from the
+  /// last signed-in state when there is no signal.
+  final Map<String, dynamic>? source;
+
+  /// Representatives (with the business option on) record sales, recoveries and
+  /// returns on the phone when there is no signal; they upload later.
+  bool get offlineQueueEnabled =>
+      representativeId != null && featureEnabled('offline_sync');
   final List<String> roles;
   final List<String> permissions;
 

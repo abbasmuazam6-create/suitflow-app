@@ -255,3 +255,24 @@ from the start or later, and credit sales / returns / stock write-offs.
   yesterday / last 7 days / this month as plain PKR figures, then the finished
   suits card), the module grid, then the details (`part: details`: overview
   tiles, cash vs credit, stock, top products, debtors, recent sales).
+
+## Offline queue (done, first version)
+
+- For a representative (`AuthUser.representativeId`) with `offline_sync` on
+  (`offlineQueueEnabled`): a sale, recovery or sale return that fails for lack of
+  signal (`ApiException.statusCode == null`) is kept in the outbox
+  (`features/offline`) instead of erroring, and the form closes with a "saved on
+  this phone" message. A module or action opts in with `offline: true`; forms
+  take `offlinePath`. Records carry `client_uuid`, so a retry never doubles.
+- `OutboxController` uploads oldest first (`OutboxRunner` in `HomeShell`: on
+  open, on resume, every 30 s while enabled). No signal, 401 or 5xx keep a record
+  waiting; any other refusal marks it **failed** with the server's reason. The
+  Home banner opens `OutboxScreen` (retry, delete). Storage is
+  `OfflineStore` (shared_preferences, keys scoped per user via `owner`); tests
+  use `MemoryOfflineStore`.
+- `OfflineReadRepository` keeps products, customers, stock-items and sales lists
+  on the phone and answers from them when there is no signal. The app opens from
+  the last signed-in user when offline (`AuthController`).
+- Still to do: printing a receipt for a record still in the outbox; a periodic
+  background refresh of the saved lists (they refresh whenever a screen loads
+  them online).

@@ -36,6 +36,7 @@ class ModuleAction {
     this.feature,
     this.preset,
     this.autoUuid = false,
+    this.offline = false,
     this.screen = ActionScreen.report,
     this.dates = false,
   });
@@ -50,6 +51,9 @@ class ModuleAction {
   /// Values sent with the form that the person does not type (e.g. the id).
   final Map<String, dynamic> Function(Map<String, dynamic> item)? preset;
   final bool autoUuid;
+
+  /// Can be saved on the phone without signal and uploaded later.
+  final bool offline;
   final ActionScreen screen;
 
   /// A report that takes a `from` and `to` date range.
@@ -85,6 +89,7 @@ class ModuleConfig {
     this.editFields,
     this.hasDetail = true,
     this.autoUuid = false,
+    this.offline = false,
     this.dateFilter = false,
     this.quickFilters = const [],
   });
@@ -130,6 +135,9 @@ class ModuleConfig {
 
   /// Add a `client_uuid` to new records so a retried upload is saved once.
   final bool autoUuid;
+
+  /// New records can be saved on the phone without signal (representatives).
+  final bool offline;
 
   bool visibleTo(AuthUser user) =>
       user.canAny(viewAny) && user.featureEnabled(feature);

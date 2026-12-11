@@ -23,6 +23,7 @@ import '../../business/presentation/business_logo.dart';
 import '../data/dashboard_provider.dart';
 import '../domain/home_sections.dart';
 import 'dashboard_view.dart';
+import '../../offline/presentation/outbox_banner.dart';
 
 /// Opens what a home section holds: a report list, one module or a menu of
 /// modules.
@@ -61,6 +62,7 @@ class HomeScreen extends ConsumerWidget {
               title: strings.moduleTitle(module.id),
               fields: module.fields,
               autoUuid: module.autoUuid,
+              offlinePath: module.offline ? module.path : null,
               submit: (repo, body) =>
                   repo.send('POST', module.path, body).then((_) {}),
             ),
@@ -186,6 +188,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const OutboxBanner(),
                       if (quick.isNotEmpty) ...[
                         SectionHeader(strings.word('quick_actions')),
                         Wrap(

@@ -6,6 +6,7 @@ import '../../../core/widgets/floating_nav_bar.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../modules/domain/module_strings.dart';
 import '../domain/nav_groups.dart';
+import '../../offline/presentation/outbox_runner.dart';
 import 'home_screen.dart';
 import 'hub_screen.dart';
 
@@ -44,7 +45,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ),
     ];
 
-    return Scaffold(
+    return OutboxRunner(
+      child: Scaffold(
       extendBody: true,
       body: IndexedStack(
         index: index,
@@ -60,6 +62,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               selected: index,
               onSelect: (value) => setState(() => _index = value),
             ),
+    ),
     );
   }
 }

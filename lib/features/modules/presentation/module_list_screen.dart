@@ -278,6 +278,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                   title: strings.moduleTitle(module.id),
                   fields: module.fields,
                   autoUuid: module.autoUuid,
+                  offlinePath: module.offline ? module.path : null,
                   submit: (repo, body) =>
                       repo.send('POST', module.path, body).then((_) {}),
                   submitAndPrint: module.id == 'sales' &&
