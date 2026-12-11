@@ -19,6 +19,7 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   go_router: ^18.1.4
   mobile_scanner: ^6.0.2
+  image_picker: ^1.1.2
   pdf: ^3.11.3
   printing: ^5.14.2
 

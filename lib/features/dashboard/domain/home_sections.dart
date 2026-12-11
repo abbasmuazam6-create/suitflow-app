@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../business/presentation/business_profile_screen.dart';
+import '../../modules/domain/module_strings.dart';
 import '../../modules/domain/modules.dart';
 
 /// One tile on the home screen. It shows when the person holds any of
@@ -15,6 +17,7 @@ class HomeSection {
     required this.anyOf,
     required this.title,
     this.modules = const [],
+    this.builder,
   });
 
   final String id;
@@ -25,6 +28,9 @@ class HomeSection {
 
   /// Module ids (see `Modules`) this tile opens. Empty for the reports tile.
   final List<String> modules;
+
+  /// A tile that opens its own screen instead of modules or reports.
+  final Widget Function()? builder;
 }
 
 abstract final class HomeSections {
@@ -143,6 +149,14 @@ abstract final class HomeSections {
       anyOf: const ['users.view'],
       title: (s) => s.users,
       modules: const ['users'],
+    ),
+    HomeSection(
+      id: 'business',
+      icon: Icons.storefront_outlined,
+      area: DomainRole.trading,
+      anyOf: const ['settings.view', 'settings.manage'],
+      title: (s) => s.word('business_profile'),
+      builder: BusinessProfileScreen.new,
     ),
     HomeSection(
       id: 'settings',

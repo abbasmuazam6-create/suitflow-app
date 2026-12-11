@@ -16,6 +16,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/module_strings.dart';
 import '../domain/report_model.dart';
 import 'report_visuals.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// Loads one report from [path] and shows it as figure cards and charts (the
 /// PDF keeps the bordered tables), with a date range when the report has one.
@@ -135,8 +136,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final strings = AppStrings.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
+      appBar: BrandedAppBar(
+        title: widget.title,
         actions: [
           IconButton(
             key: const Key('report-pdf'),

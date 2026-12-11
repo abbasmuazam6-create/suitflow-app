@@ -12,6 +12,7 @@ import '../domain/module_strings.dart';
 import '../domain/modules.dart';
 import 'module_list_screen.dart';
 import 'report_screen.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// A home tile that holds several modules (inventory, production...).
 class AreaScreen extends ConsumerWidget {
@@ -28,7 +29,7 @@ class AreaScreen extends ConsumerWidget {
     final modules = user == null ? const <ModuleConfig>[] : visibleModules(user, moduleIds);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: BrandedAppBar(title: title),
       body: SafeArea(
         child: Align(
           alignment: AlignmentDirectional.topCenter,
@@ -107,7 +108,7 @@ class ReportsScreen extends ConsumerWidget {
     final colors = context.domainColors;
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.reports)),
+      appBar: BrandedAppBar(title: strings.reports),
       body: SafeArea(
         child: Align(
           alignment: AlignmentDirectional.topCenter,

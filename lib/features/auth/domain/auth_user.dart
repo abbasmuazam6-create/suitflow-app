@@ -1,3 +1,5 @@
+import '../../business/domain/business_profile.dart';
+
 /// The signed-in person, as the API describes them. Roles and permissions are
 /// data from the server, so screens ask [can] and never check role names.
 class AuthUser {
@@ -7,6 +9,7 @@ class AuthUser {
     this.email,
     this.phone,
     this.businessName,
+    this.profile,
     this.isSuperAdmin = false,
     this.roles = const [],
     this.permissions = const [],
@@ -22,6 +25,9 @@ class AuthUser {
       email: json['email'] as String?,
       phone: json['phone'] as String?,
       businessName: business is Map ? business['name'] as String? : null,
+      profile: business is Map<String, dynamic>
+          ? BusinessProfile.fromJson(business)
+          : null,
       isSuperAdmin: json['is_super_admin'] as bool? ?? false,
       roles: _strings(json['roles']),
       permissions: _strings(json['permissions']),
@@ -34,6 +40,9 @@ class AuthUser {
   final String? email;
   final String? phone;
   final String? businessName;
+
+  /// The business's details and logo flag; null for a platform account.
+  final BusinessProfile? profile;
   final bool isSuperAdmin;
   final List<String> roles;
   final List<String> permissions;

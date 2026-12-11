@@ -18,6 +18,7 @@ import 'ledger_screen.dart';
 import 'module_form_screen.dart';
 import 'sale_receipt.dart';
 import 'report_screen.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// One record with its details, an edit button and the extra actions the
 /// person may use (reports, payments, status changes...).
@@ -288,8 +289,8 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(module.title(_item, strings)),
+        appBar: BrandedAppBar(
+          title: module.title(_item, strings),
           actions: [
             RefreshButton(
               tooltip: strings.word('refresh'),

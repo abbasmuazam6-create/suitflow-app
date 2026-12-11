@@ -6,6 +6,7 @@ import '../../../app/theme/app_spacing.dart';
 import '../../../core/l10n/app_strings.dart';
 import '../../../core/widgets/app_button.dart';
 import '../domain/module_strings.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// Scans barcodes one after another with the camera. Each new code is added
 /// to the list with a buzz; a code already scanned is ignored. Done returns
@@ -65,8 +66,8 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.word('scan')),
+      appBar: BrandedAppBar(
+        title: strings.word('scan'),
         actions: [
           IconButton(
             tooltip: strings.word('torch'),

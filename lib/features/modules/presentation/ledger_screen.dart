@@ -14,6 +14,7 @@ import '../../../core/widgets/pull_to_refresh.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/module_config.dart';
 import '../domain/module_strings.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// A customer's or supplier's account: the balance up top, then every entry
 /// with the running balance, and a PDF statement to print or share.
@@ -96,8 +97,8 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
     final strings = AppStrings.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
+      appBar: BrandedAppBar(
+        title: widget.title,
         actions: [
           IconButton(
             key: const Key('ledger-pdf'),

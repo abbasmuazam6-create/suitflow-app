@@ -19,6 +19,7 @@ import '../../modules/domain/modules.dart';
 import '../../modules/presentation/area_screen.dart';
 import '../../modules/presentation/module_form_screen.dart';
 import '../../modules/presentation/module_list_screen.dart';
+import '../../business/presentation/business_logo.dart';
 import '../data/dashboard_provider.dart';
 import '../domain/home_sections.dart';
 import 'dashboard_view.dart';
@@ -28,7 +29,9 @@ import 'dashboard_view.dart';
 void openHomeSection(BuildContext context, AuthUser user, HomeSection section) {
   final strings = AppStrings.of(context);
   final Widget screen;
-  if (section.modules.isEmpty) {
+  if (section.builder != null) {
+    screen = section.builder!();
+  } else if (section.modules.isEmpty) {
     screen = const ReportsScreen();
   } else {
     final modules = visibleModules(user, section.modules);
@@ -113,6 +116,10 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
+                        if (user.profile != null) ...[
+                          const BusinessLogo(size: AppSizes.homeLogo),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

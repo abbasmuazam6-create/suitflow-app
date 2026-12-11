@@ -55,6 +55,13 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     state = AsyncData(session.user);
   }
 
+  /// Asks the server for the signed-in person again, so a changed business
+  /// profile or logo shows everywhere.
+  Future<void> reloadUser() async {
+    final user = await ref.read(authRepositoryProvider).currentUser();
+    state = AsyncData(user);
+  }
+
   Future<void> logout() async {
     try {
       await ref.read(authRepositoryProvider).logout();

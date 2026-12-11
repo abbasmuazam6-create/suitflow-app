@@ -26,6 +26,9 @@ abstract final class AppSizes {
   static const double iconBadge = 44;
   static const double spinner = 22;
   static const double stateIcon = 56;
+  static const double brandLogo = 36;
+  static const double profileLogo = 96;
+  static const double homeLogo = 56;
   static const double statIcon = 20;
   static const double emptyAreaHeight = 240;
 

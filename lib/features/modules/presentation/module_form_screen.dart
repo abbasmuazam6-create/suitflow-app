@@ -15,6 +15,7 @@ import '../domain/form_body.dart';
 import '../domain/module_strings.dart';
 import '../domain/modules.dart';
 import 'suit_picker.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// One form for every module. The fields, who may see them and which business
 /// options they need all come from the module definition.
@@ -183,7 +184,7 @@ class _ModuleFormScreenState extends ConsumerState<ModuleFormScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: BrandedAppBar(title: widget.title),
       body: SafeArea(
         child: Column(
           children: [

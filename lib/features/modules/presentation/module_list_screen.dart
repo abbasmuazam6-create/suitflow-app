@@ -21,6 +21,7 @@ import 'label_printing.dart';
 import '../../../core/pdf/receipt_pdf.dart';
 import 'module_form_screen.dart';
 import 'sale_receipt.dart';
+import '../../business/presentation/business_logo.dart';
 
 /// A searchable, paged list for any module, with an add button when the
 /// person may create records.
@@ -227,7 +228,7 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
     final colors = context.domainColors;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: BrandedAppBar(
         leading: _selecting
             ? IconButton(
                 key: const Key('select-close'),
@@ -235,11 +236,9 @@ class _ModuleListScreenState extends ConsumerState<ModuleListScreen> {
                 onPressed: _stopSelecting,
               )
             : null,
-        title: Text(
-          _selecting
-              ? '${_selected.length} ${strings.word('selected')}'
-              : strings.moduleTitle(module.id),
-        ),
+        title: _selecting
+            ? '${_selected.length} ${strings.word('selected')}'
+            : strings.moduleTitle(module.id),
         actions: [
           if (_selecting) ...[
             IconButton(

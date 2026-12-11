@@ -8,6 +8,8 @@ import 'package:suitflow_app/core/storage/language_storage.dart';
 import 'package:suitflow_app/core/storage/token_storage.dart';
 import 'package:suitflow_app/features/auth/data/auth_repository.dart';
 import 'package:suitflow_app/features/auth/domain/auth_user.dart';
+import 'package:suitflow_app/features/business/data/business_repository.dart';
+import 'package:suitflow_app/features/business/domain/business_profile.dart';
 
 class FakeTokenStorage extends TokenStorage {
   FakeTokenStorage([this.token]);
@@ -94,7 +96,50 @@ List<Override> fakeOverrides(
     resourceRepositoryProvider.overrideWithValue(
       resources ?? FakeResourceRepository(),
     ),
+    businessRepositoryProvider.overrideWithValue(FakeBusinessRepository()),
+    logoPickerProvider.overrideWithValue(FakeLogoPicker()),
   ];
+}
+
+class FakeBusinessRepository implements BusinessRepository {
+  FakeBusinessRepository({this.logoBytes});
+
+  Uint8List? logoBytes;
+  final List<Map<String, dynamic>> updates = [];
+  final List<String> uploads = [];
+  int removals = 0;
+
+  @override
+  Future<BusinessProfile> update(Map<String, dynamic> body) async {
+    updates.add(body);
+    return BusinessProfile.fromJson({...body, 'has_logo': logoBytes != null});
+  }
+
+  @override
+  Future<Uint8List?> logo() async => logoBytes;
+
+  @override
+  Future<BusinessProfile> uploadLogo(Uint8List bytes, String filename) async {
+    uploads.add(filename);
+    logoBytes = bytes;
+    return const BusinessProfile(name: 'x', hasLogo: true);
+  }
+
+  @override
+  Future<BusinessProfile> removeLogo() async {
+    removals++;
+    logoBytes = null;
+    return const BusinessProfile(name: 'x');
+  }
+}
+
+class FakeLogoPicker implements LogoPicker {
+  FakeLogoPicker([this.next]);
+
+  PickedLogo? next;
+
+  @override
+  Future<PickedLogo?> pick() async => next;
 }
 
 /// A resource repository with canned lists and a record of what was sent.

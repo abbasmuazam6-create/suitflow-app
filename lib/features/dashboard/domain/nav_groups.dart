@@ -50,7 +50,7 @@ abstract final class NavGroups {
     NavGroup(
       id: 'more',
       icon: Icons.grid_view_rounded,
-      sections: ['users', 'settings'],
+      sections: ['users', 'business', 'settings'],
     ),
   ];
 
