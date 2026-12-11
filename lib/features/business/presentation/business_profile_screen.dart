@@ -137,51 +137,38 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     return Scaffold(
       appBar: BrandedAppBar(title: strings.word('business_profile')),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              AppCard(
-                child: Row(
+        child: Column(
+          children: [
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   children: [
-                    const BusinessLogo(size: AppSizes.profileLogo),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
+                    _logoCard(strings, theme, canEdit, hasLogo),
+                    const SizedBox(height: AppSpacing.md),
+                    AppCard(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            strings.word('logo'),
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            strings.word('logo_hint'),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          if (canEdit) ...[
-                            const SizedBox(height: AppSpacing.sm),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              children: [
-                                AppButton(
-                                  key: const Key('logo-change'),
-                                  label: strings.word(
-                                    hasLogo ? 'change_logo' : 'add_logo',
-                                  ),
-                                  busy: _logoBusy,
-                                  onPressed: _changeLogo,
-                                ),
-                                if (hasLogo)
-                                  AppButton(
-                                    key: const Key('logo-remove'),
-                                    label: strings.word('remove_logo'),
-                                    quiet: true,
-                                    onPressed: _logoBusy ? null : _removeLogo,
-                                  ),
-                              ],
+                          for (final key in _fields) ...[
+                            AppTextField(
+                              key: Key('profile-$key'),
+                              controller: _controllers[key]!,
+                              label: strings.field(key),
+                              enabled: canEdit,
+                              keyboardType: switch (key) {
+                                'phone' => TextInputType.phone,
+                                'email' => TextInputType.emailAddress,
+                                _ => TextInputType.text,
+                              },
+                              validator: key == 'name'
+                                  ? (value) =>
+                                      value == null || value.trim().isEmpty
+                                          ? strings.word('required')
+                                          : null
+                                  : null,
                             ),
+                            const SizedBox(height: AppSpacing.md),
                           ],
                         ],
                       ),
@@ -189,45 +176,67 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              AppCard(
-                child: Column(
-                  children: [
-                    for (final key in _fields) ...[
-                      AppTextField(
-                        key: Key('profile-$key'),
-                        controller: _controllers[key]!,
-                        label: strings.field(key),
-                        enabled: canEdit,
-                        keyboardType: switch (key) {
-                          'phone' => TextInputType.phone,
-                          'email' => TextInputType.emailAddress,
-                          _ => TextInputType.text,
-                        },
-                        validator: key == 'name'
-                            ? (value) => value == null || value.trim().isEmpty
-                                ? strings.word('required')
-                                : null
-                            : null,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                  ],
-                ),
-              ),
-              if (canEdit) ...[
-                const SizedBox(height: AppSpacing.sm),
-                AppButton(
+            ),
+            if (canEdit)
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: AppButton(
                   key: const Key('profile-save'),
                   label: strings.word('save'),
                   large: true,
                   busy: _saving,
                   onPressed: _save,
                 ),
-              ],
-            ],
-          ),
+              ),
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _logoCard(
+    AppStrings strings,
+    ThemeData theme,
+    bool canEdit,
+    bool hasLogo,
+  ) {
+    return AppCard(
+      child: Row(
+        children: [
+          const BusinessLogo(size: AppSizes.profileLogo),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(strings.word('logo'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text(strings.word('logo_hint'), style: theme.textTheme.bodySmall),
+                if (canEdit) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      AppButton(
+                        key: const Key('logo-change'),
+                        label: strings.word(hasLogo ? 'change_logo' : 'add_logo'),
+                        busy: _logoBusy,
+                        onPressed: _changeLogo,
+                      ),
+                      if (hasLogo)
+                        AppButton(
+                          key: const Key('logo-remove'),
+                          label: strings.word('remove_logo'),
+                          quiet: true,
+                          onPressed: _logoBusy ? null : _removeLogo,
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
